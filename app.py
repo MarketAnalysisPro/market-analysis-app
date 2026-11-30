@@ -1977,23 +1977,15 @@ def render_live_candlestick_chart():
 body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
 #cw{position:relative;width:100%;height:600px;background:#0A0F1E;}
 #lwchart{width:100%;height:100%;}
-/* Top toolbar */
 #tb{position:absolute;top:8px;left:8px;z-index:10;display:flex;gap:4px;align-items:center;flex-wrap:wrap;}
 .tfb{background:#1A2235;color:#94A3B8;border:1px solid rgba(255,255,255,0.08);border-radius:5px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s;}
 .tfb:hover{background:#2D3A52;color:#E2E8F0;}
 .tfb.act{background:#E76F51;color:#fff;border-color:#E76F51;}
 .sep{width:1px;height:16px;background:rgba(255,255,255,0.1);margin:0 2px;}
-/* Price label */
 #pl{position:absolute;top:8px;right:52px;z-index:10;color:#F8FAFC;font-size:14px;font-weight:700;font-family:monospace;background:rgba(10,15,30,0.9);padding:3px 10px;border-radius:5px;}
 #fsb{position:absolute;top:8px;right:8px;z-index:10;background:#1A2235;color:#94A3B8;border:1px solid rgba(255,255,255,0.1);border-radius:5px;padding:3px 8px;font-size:13px;cursor:pointer;}
-/* OHLC row */
-#ohlc{position:absolute;top:36px;left:8px;z-index:10;color:#64748B;font-size:11px;font-family:monospace;}
-/* Range bar at bottom */
-#rb{position:absolute;bottom:0;left:0;right:0;z-index:10;background:rgba(10,15,30,0.95);border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;gap:2px;padding:5px 8px;}
-.rb{background:transparent;color:#64748B;border:none;border-radius:4px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s;}
-.rb:hover{color:#E2E8F0;background:#1A2235;}
-.rb.ract{color:#E76F51;border-bottom:2px solid #E76F51;}
-#sb{position:absolute;bottom:30px;left:8px;z-index:10;font-size:10px;color:#334155;}
+#ohlc{position:absolute;top:38px;left:8px;z-index:10;color:#64748B;font-size:11px;font-family:monospace;}
+#sb{position:absolute;bottom:8px;left:8px;z-index:10;font-size:10px;color:#475569;}
 </style>
 </head>
 <body>
@@ -2010,39 +2002,31 @@ body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
     <button class="tfb" id="b4h"  onclick="lTF('4h',this)">4H</button>
     <button class="tfb" id="b12h" onclick="lTF('12h',this)">12H</button>
     <div class="sep"></div>
-    <button class="tfb" id="b1d"  onclick="lTF('1d',this)">1D</button>
-    <button class="tfb" id="b1w"  onclick="lTF('1w',this)">1W</button>
-    <button class="tfb" id="b1M"  onclick="lTF('1M',this)">1M</button>
+    <button class="tfb" id="b1d"  onclick="lRange('1D',this)">1D</button>
+    <button class="tfb" id="b1w"  onclick="lRange('1W',this)">1W</button>
+    <button class="tfb" id="b1M"  onclick="lRange('1M',this)">1M</button>
+    <div class="sep"></div>
+    <button class="tfb" id="b1y"  onclick="lRange('1Y',this)">1Y</button>
+    <button class="tfb" id="b2y"  onclick="lRange('2Y',this)">2Y</button>
+    <button class="tfb" id="ball" onclick="lRange('ALL',this)">ALL</button>
   </div>
   <div id="ohlc"></div>
   <div id="pl">-</div>
   <button id="fsb" title="Fullscreen" onclick="var e=document.getElementById('cw');if(!document.fullscreenElement)e.requestFullscreen();else document.exitFullscreen();">&#x26F6;</button>
   <div id="lwchart"></div>
-  <!-- Range selector bar -->
-  <div id="rb">
-    <span style="color:#334155;font-size:10px;margin-right:6px;">RANGE:</span>
-    <button class="rb" onclick="setRange('1D',this)">1D</button>
-    <button class="rb" onclick="setRange('1W',this)">1W</button>
-    <button class="rb" onclick="setRange('1M',this)">1M</button>
-    <button class="rb" onclick="setRange('3M',this)">3M</button>
-    <button class="rb" onclick="setRange('6M',this)">6M</button>
-    <button class="rb" onclick="setRange('1Y',this)">1Y</button>
-    <button class="rb" onclick="setRange('2Y',this)">2Y</button>
-    <button class="rb" onclick="setRange('ALL',this)">ALL</button>
-  </div>
   <div id="sb"></div>
 </div>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 var SYM="__SYMBOL__",cTF="15m",chart,cs,vs,allData=[];
-var TFL={"1m":200,"5m":200,"15m":200,"30m":200,"1h":200,"4h":200,"12h":200,"1d":365,"1w":200,"1M":120};
+var TFL={"1m":200,"5m":200,"15m":200,"30m":200,"1h":200,"4h":200,"12h":200,"1d":365,"1w":156,"1M":120};
 var TFN={"1m":"1 Min","5m":"5 Min","15m":"R76","30m":"30 Min","1h":"1 Hour","4h":"4 Hour","12h":"12 Hour","1d":"1 Day","1w":"1 Week","1M":"1 Month"};
-// Range to seconds map
-var RNG={"1D":86400,"1W":604800,"1M":2592000,"3M":7776000,"6M":15552000,"1Y":31536000,"2Y":63072000,"ALL":0};
+// Default visible candles count for each TF (so 1M shows last 12 months, not 2017-now)
+var SHOW_BARS={"1d":30,"1w":26,"1M":12};
 function initChart(){
   var cw=document.getElementById('cw');
   chart=LightweightCharts.createChart(document.getElementById('lwchart'),{
-    width:cw.clientWidth,height:cw.clientHeight-28,
+    width:cw.clientWidth,height:cw.clientHeight,
     layout:{background:{type:'solid',color:'#0A0F1E'},textColor:'#94A3B8',fontSize:11},
     grid:{vertLines:{color:'rgba(255,255,255,0.03)'},horzLines:{color:'rgba(255,255,255,0.03)'}},
     crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
@@ -2064,8 +2048,8 @@ function initChart(){
   var d=__M15_JSON__;
   if(d&&d.length){
     allData=d;
-    cs.setData(d.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}) );
-    vs.setData(d.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}) );
+    cs.setData(d.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}));
+    vs.setData(d.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}));
     chart.timeScale().fitContent();
     upPL(d[d.length-1]);
   }
@@ -2074,7 +2058,7 @@ function initChart(){
   });
   new ResizeObserver(function(){
     var w=document.getElementById('cw');
-    chart.resize(w.clientWidth,w.clientHeight-28);
+    chart.resize(w.clientWidth,w.clientHeight);
   }).observe(document.getElementById('cw'));
   document.getElementById('sb').textContent='Live · R76 · __COIN_LABEL__ · Auto 15s';
 }
@@ -2100,52 +2084,48 @@ function upPL(c){
       ' <span style="color:#94A3B8">C</span> '+parseFloat(c.close).toFixed(4);
   }
 }
-function lTF(tf,btn,keepRange){
+function applyData(raw, label, showBars){
+  allData=raw.map(function(c){return{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4]),volume:parseFloat(c[5])};});
+  cs.setData(allData.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}));
+  vs.setData(allData.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}));
+  if(showBars && allData.length > showBars){
+    var fromT = allData[allData.length - showBars].time;
+    var toT = allData[allData.length - 1].time;
+    chart.timeScale().setVisibleRange({from:fromT, to:toT});
+  } else {
+    chart.timeScale().fitContent();
+  }
+  upPL(allData[allData.length-1]);
+  document.getElementById('sb').textContent='Live · '+label+' · __COIN_LABEL__ · Auto 15s';
+}
+function lTF(tf,btn){
   cTF=tf;
   document.querySelectorAll('.tfb').forEach(function(b){b.classList.remove('act');});
   if(btn)btn.classList.add('act');
-  document.getElementById('sb').textContent='Loading '+tf+'...';
+  document.getElementById('sb').textContent='Loading '+(TFN[tf]||tf)+'...';
   var lim=TFL[tf]||200;
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+tf+'&limit='+lim)
     .then(function(r){return r.json();})
     .then(function(raw){
       if(!Array.isArray(raw))throw new Error('bad');
-      allData=raw.map(function(c){return{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4]),volume:parseFloat(c[5])};});
-      cs.setData(allData.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}));
-      vs.setData(allData.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}));
-      chart.timeScale().fitContent();
-      upPL(allData[allData.length-1]);
-      if(!keepRange){document.querySelectorAll('.rb').forEach(function(b){b.classList.remove('ract');});}
-      document.getElementById('sb').textContent='Live · '+(TFN[tf]||tf)+' · __COIN_LABEL__ · Auto 15s';
+      applyData(raw, TFN[tf]||tf, SHOW_BARS[tf]||0);
     })
     .catch(function(){document.getElementById('sb').textContent='Load error. Retry 15s.';});
 }
-function setRange(r,btn){
-  document.querySelectorAll('.rb').forEach(function(b){b.classList.remove('ract');});
-  if(btn)btn.classList.add('ract');
-  var now=Math.floor(Date.now()/1000);
-  var sec=RNG[r]||0;
-  if(sec===0){
-    chart.timeScale().fitContent();
-  } else {
-    var from=now-sec;
-    chart.timeScale().setVisibleRange({from:from,to:now});
-  }
-  // Auto-switch TF based on range for best view
-  var autoTF={"1D":"15m","1W":"1h","1M":"4h","3M":"1d","6M":"1d","1Y":"1d","2Y":"1w","ALL":"1M"};
-  if(autoTF[r]&&autoTF[r]!==cTF){
-    var btn2=document.getElementById('b'+autoTF[r].replace('m','m').replace('h','h').replace('d','d').replace('w','w').replace('M','M'));
-    // map TF to button id
-    var tfToBtn={"1m":"b1m","5m":"b5m","15m":"b15m","30m":"b30m","1h":"b1h","4h":"b4h","12h":"b12h","1d":"b1d","1w":"b1w","1M":"b1M"};
-    var bid=tfToBtn[autoTF[r]];
-    var nbtn=document.getElementById(bid);
-    lTF(autoTF[r],nbtn,true);
-    // After loading, re-apply range
-    setTimeout(function(){
-      if(sec===0)chart.timeScale().fitContent();
-      else chart.timeScale().setVisibleRange({from:now-sec,to:now});
-    },1200);
-  }
+function lRange(rng,btn){
+  document.querySelectorAll('.tfb').forEach(function(b){b.classList.remove('act');});
+  if(btn)btn.classList.add('act');
+  var cfg={'1D':{tf:'15m',lim:96,bars:0},'1W':{tf:'1h',lim:168,bars:0},'1M':{tf:'4h',lim:180,bars:0},'1Y':{tf:'1d',lim:365,bars:0},'2Y':{tf:'1w',lim:104,bars:0},'ALL':{tf:'1M',lim:120,bars:0}};
+  var c=cfg[rng]||cfg['ALL'];
+  cTF=c.tf;
+  document.getElementById('sb').textContent='Loading '+rng+'...';
+  fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+c.tf+'&limit='+c.lim)
+    .then(function(r){return r.json();})
+    .then(function(raw){
+      if(!Array.isArray(raw))throw new Error('bad');
+      applyData(raw, rng, c.bars);
+    })
+    .catch(function(){document.getElementById('sb').textContent='Load error. Retry 15s.';});
 }
 function refr(){
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+cTF+'&limit=2')
@@ -2155,7 +2135,7 @@ function refr(){
       var c=raw[raw.length-1];
       var cd={time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])};
       cs.update(cd);
-      vs.update({time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'  });
+      vs.update({time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'});
       upPL(cd);
     }).catch(function(){});
 }
@@ -2163,7 +2143,7 @@ initChart();
 setInterval(refr,15000);
 </script>
 </body></html>""".replace("__COIN_LABEL__", _coin_label).replace("__SYMBOL__", symbol).replace("__M15_JSON__", _m15_json)
-    components.html(_lwc_html, height=640, scrolling=False)
+    components.html(_lwc_html, height=610, scrolling=False)
 
 @fragment_decorator
 def render_lower_market_dashboard():
