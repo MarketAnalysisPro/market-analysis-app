@@ -65,6 +65,41 @@ def get_market_data(symbol: str, limit: int = 100) -> list:
             continue
     print(f"[DataService] Warning: Failed to fetch market data for {clean_symbol} across all endpoints.", flush=True)
     return []
+def get_m15_klines(symbol: str, limit: int = 200) -> list:
+    """Fetch M15 OHLCV klines from Binance for LightweightCharts."""
+    clean_symbol = _sanitize_symbol(symbol)
+    limit = max(50, min(int(limit), 500))
+    params = {"symbol": clean_symbol, "interval": "15m", "limit": limit}
+    endpoints = [
+        f"{PRIMARY_BINANCE_URL}/api/v3/klines",
+        f"{BACKUP_BINANCE_URL}/api/v3/klines"
+    ]
+    for url in endpoints:
+        try:
+            response = _session.get(url, params=params, timeout=(3.05, 8))
+            response.raise_for_status()
+            candles = response.json()
+            if not isinstance(candles, list):
+                continue
+            result = []
+            for c in candles:
+                if not isinstance(c, list) or len(c) < 6:
+                    continue
+                result.append({
+                    "time": int(c[0]) // 1000,
+                    "open": float(c[1]),
+                    "high": float(c[2]),
+                    "low": float(c[3]),
+                    "close": float(c[4]),
+                    "volume": float(c[5]),
+                })
+            if result:
+                return result
+        except Exception:
+            continue
+    return []
+
+
 def get_24h_stats(symbol: str) -> dict:
     """
     Fetch 24-hour rolling price statistics from Binance Spot API.

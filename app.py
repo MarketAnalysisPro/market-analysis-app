@@ -56,7 +56,7 @@ from auth import (
     get_all_users,
     set_payment_amount,
 )
-from data import get_market_data, get_24h_stats
+from data import get_market_data, get_24h_stats, get_m15_klines
 from indicators import calculate_average, calculate_indicators
 from prediction import get_signal, get_demo_prediction
 import account_center
@@ -1961,34 +1961,125 @@ def render_main_market_dashboard():
         st.markdown("</div>", unsafe_allow_html=True)
     st.markdown("<hr>", unsafe_allow_html=True)
     # -----------------------------------------------------
-    # BINANCE OHLCV + TRADINGVIEW-STYLE LIGHTWEIGHT CHART
+    # BINANCE M15 LIVE CANDLESTICK CHART (LightweightCharts v4)
     # -----------------------------------------------------
-    st.subheader("📈 Advanced Candlestick Chart")
-    tv_symbol = f"BINANCE:{symbol}"
-    components.html(f"""
-    <div id="tv-wrap" class="tradingview-widget-container" style="position:relative;height:100vh;min-height:620px;width:100%;background:#0F172A;">
-      <button onclick="var el=document.getElementById('tv-wrap');if(!document.fullscreenElement){{el.requestFullscreen();}}else{{document.exitFullscreen();}}" style="position:absolute;top:8px;right:48px;z-index:99;background:#1E293B;color:#E2E8F0;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;">⛶ Fullscreen</button>
-      <div id="tradingview_pro_chart" style="height:100%;width:100%;"></div>
-      <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
-      <script type="text/javascript">
-      new TradingView.widget({{
-        "autosize": true,
-        "symbol": "{tv_symbol}",
-        "interval": "60",
-        "timezone": "Asia/Kolkata",
-        "theme": "dark",
-        "style": "1",
-        "locale": "en",
-        "toolbar_bg": "#0F172A",
-        "enable_publishing": false,
-        "hide_side_toolbar": false,
-        "allow_symbol_change": true,
-        "withdateranges": true,
-        "container_id": "tradingview_pro_chart"
-      }});
-      </script>
-    </div>
-    """, height=635)
+    st.subheader("📈 Live M15 Candlestick Chart — Binance Data")
+    _m15_data = get_m15_klines(symbol, limit=200)
+    _m15_json = __import__('json').dumps(_m15_data)
+    _coin_label = symbol.replace("USDT", "") + "/USDT"
+    _lwc_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{{margin:0;padding:0;box-sizing:border-box;}}
+body{{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}}
+#cw{{position:relative;width:100%;height:580px;background:#0A0F1E;border-radius:12px;overflow:hidden;}}
+#lwchart{{width:100%;height:100%;}}
+#tb{{position:absolute;top:10px;left:12px;z-index:10;display:flex;gap:6px;align-items:center;}}
+.tfb{{background:#1E293B;color:#94A3B8;border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;}}
+.tfb:hover,.tfb.act{{background:#F59E0B;color:#111;border-color:#F59E0B;}}
+#pl{{position:absolute;top:10px;right:60px;z-index:10;color:#F8FAFC;font-size:14px;font-weight:700;font-family:monospace;background:rgba(15,23,42,0.85);padding:4px 10px;border-radius:6px;}}
+#fsb{{position:absolute;top:10px;right:12px;z-index:10;background:#1E293B;color:#E2E8F0;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;}}
+#sb{{position:absolute;bottom:8px;left:12px;z-index:10;font-size:11px;color:#64748B;}}
+#pl2{{position:absolute;top:10px;left:160px;z-index:10;color:#94A3B8;font-size:12px;font-family:monospace;}}
+</style>
+</head>
+<body>
+<div id="cw">
+  <div id="tb">
+    <span style="color:#F8FAFC;font-weight:700;font-size:13px;margin-right:4px;">{_coin_label}</span>
+    <button class="tfb act" id="b15m" onclick="lTF('15m',this)">M15</button>
+    <button class="tfb" id="b1h"  onclick="lTF('1h',this)">H1</button>
+    <button class="tfb" id="b4h"  onclick="lTF('4h',this)">H4</button>
+    <button class="tfb" id="b1d"  onclick="lTF('1d',this)">D1</button>
+    <button class="tfb" id="b1w"  onclick="lTF('1w',this)">W1</button>
+  </div>
+  <div id="pl2"></div>
+  <div id="pl">—</div>
+  <button id="fsb" onclick="var e=document.getElementById('cw');if(!document.fullscreenElement)e.requestFullscreen();else document.exitFullscreen();">⛶</button>
+  <div id="lwchart"></div>
+  <div id="sb">● Binance Live · M15 · {_coin_label}</div>
+</div>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+var SYM="{symbol}",cTF="15m",chart,cs,vs;
+var TFL={{"15m":200,"1h":200,"4h":150,"1d":365,"1w":100}};
+var TFN={{"15m":"M15","1h":"H1","4h":"H4","1d":"D1","1w":"W1"}};
+function initChart(){{
+  var cw=document.getElementById('cw');
+  chart=LightweightCharts.createChart(document.getElementById('lwchart'),{{
+    width:cw.clientWidth,height:cw.clientHeight,
+    layout:{{background:{{type:'solid',color:'#0A0F1E'}},textColor:'#94A3B8',fontSize:11}},
+    grid:{{vertLines:{{color:'rgba(255,255,255,0.04)'}},horzLines:{{color:'rgba(255,255,255,0.04)'}}}},
+    crosshair:{{mode:LightweightCharts.CrosshairMode.Normal}},
+    rightPriceScale:{{borderColor:'rgba(255,255,255,0.08)'}},
+    timeScale:{{borderColor:'rgba(255,255,255,0.08)',timeVisible:true,secondsVisible:false}},
+    watermark:{{visible:false}}
+  }});
+  cs=chart.addCandlestickSeries({{upColor:'#10B981',downColor:'#EF4444',borderUpColor:'#10B981',borderDownColor:'#EF4444',wickUpColor:'#10B981',wickDownColor:'#EF4444'}});
+  vs=chart.addHistogramSeries({{priceFormat:{{type:'volume'}},priceScaleId:'',scaleMargins:{{top:0.82,bottom:0}}}});
+  var d={_m15_json};
+  if(d&&d.length){{
+    cs.setData(d.map(function(x){{return{{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}}}) );
+    vs.setData(d.map(function(x){{return{{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(16,185,129,0.4)':'rgba(239,68,68,0.4)'}}}}) );
+    chart.timeScale().fitContent();
+    upPL(d[d.length-1]);
+  }}
+  chart.subscribeCrosshairMove(function(p){{
+    if(p.time){{var c=p.seriesData.get(cs);if(c)upPL(c);}}
+  }});
+  new ResizeObserver(function(){{var w=document.getElementById('cw');chart.resize(w.clientWidth,w.clientHeight);}}).observe(document.getElementById('cw'));
+}}
+function upPL(c){{
+  var el=document.getElementById('pl');
+  if(el&&c&&c.close!=null){{
+    var v=parseFloat(c.close);
+    el.textContent='$'+v.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:6}});
+    el.style.color=c.close>=c.open?'#10B981':'#EF4444';
+  }}
+  var el2=document.getElementById('pl2');
+  if(el2&&c){{
+    el2.textContent='O:'+parseFloat(c.open).toFixed(4)+' H:'+parseFloat(c.high).toFixed(4)+' L:'+parseFloat(c.low).toFixed(4)+' C:'+parseFloat(c.close).toFixed(4);
+  }}
+}}
+function lTF(tf,btn){{
+  cTF=tf;
+  document.querySelectorAll('.tfb').forEach(function(b){{b.classList.remove('act');}});
+  if(btn)btn.classList.add('act');
+  document.getElementById('sb').textContent='⟳ Loading '+TFN[tf]+'...';
+  var lim=TFL[tf]||200;
+  fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+tf+'&limit='+lim)
+    .then(function(r){{return r.json();}})
+    .then(function(raw){{
+      if(!Array.isArray(raw))throw new Error('bad');
+      cs.setData(raw.map(function(c){{return{{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])}}}}));
+      vs.setData(raw.map(function(c){{return{{time:Math.floor(c[0]/1000),value:parseFloat(c[5]),color:parseFloat(c[4])>=parseFloat(c[1])?'rgba(16,185,129,0.4)':'rgba(239,68,68,0.4)'}}}}));
+      chart.timeScale().fitContent();
+      var last=raw[raw.length-1];
+      upPL({{open:parseFloat(last[1]),high:parseFloat(last[2]),low:parseFloat(last[3]),close:parseFloat(last[4])}});
+      document.getElementById('sb').textContent='● Binance Live \xb7 '+TFN[tf]+' \xb7 {_coin_label}';
+    }})
+    .catch(function(){{document.getElementById('sb').textContent='\u26a0 Load error. Retrying in 15s.';}});
+}}
+function refr(){{
+  fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+cTF+'&limit=2')
+    .then(function(r){{return r.json();}})
+    .then(function(raw){{
+      if(!Array.isArray(raw)||!raw.length)return;
+      var c=raw[raw.length-1];
+      var cd={{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])}};
+      cs.update(cd);
+      vs.update({{time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(16,185,129,0.4)':'rgba(239,68,68,0.4)'}});
+      upPL(cd);
+    }}).catch(function(){{}});
+}}
+initChart();
+setInterval(refr,15000);
+</script>
+</body></html>"""
+    components.html(_lwc_html, height=600, scrolling=False)
+
     st.markdown("<hr>", unsafe_allow_html=True)
     st.subheader("🌐 Global Crypto Benchmark Overview")
     overview_coins = ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
