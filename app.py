@@ -1966,7 +1966,7 @@ def render_main_market_dashboard():
     _m15_data = get_m15_klines(symbol, limit=200)
     _m15_json = __import__('json').dumps(_m15_data)
     _coin_label = symbol.replace("USDT", "") + "/USDT"
-    _lwc_html = f"""<!DOCTYPE html>
+    _lwc_html = """<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -1997,7 +1997,7 @@ body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
 <body>
 <div id="cw">
   <div id="tb">
-    <span style="color:#94A3B8;font-weight:700;font-size:12px;margin-right:2px;">{_coin_label}</span>
+    <span style="color:#94A3B8;font-weight:700;font-size:12px;margin-right:2px;">__COIN_LABEL__</span>
     <div class="sep"></div>
     <button class="tfb" id="b1m"  onclick="lTF('1m',this)">1m</button>
     <button class="tfb" id="b5m"  onclick="lTF('5m',this)">5m</button>
@@ -2032,135 +2032,135 @@ body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
 </div>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-var SYM="{symbol}",cTF="15m",chart,cs,vs,allData=[];
-var TFL={{"1m":200,"5m":200,"15m":200,"30m":200,"1h":200,"4h":200,"12h":200,"1d":365,"1w":200,"1M":120}};
-var TFN={{"1m":"1 Min","5m":"5 Min","15m":"R76","30m":"30 Min","1h":"1 Hour","4h":"4 Hour","12h":"12 Hour","1d":"1 Day","1w":"1 Week","1M":"1 Month"}};
+var SYM="__SYMBOL__",cTF="15m",chart,cs,vs,allData=[];
+var TFL={"1m":200,"5m":200,"15m":200,"30m":200,"1h":200,"4h":200,"12h":200,"1d":365,"1w":200,"1M":120};
+var TFN={"1m":"1 Min","5m":"5 Min","15m":"R76","30m":"30 Min","1h":"1 Hour","4h":"4 Hour","12h":"12 Hour","1d":"1 Day","1w":"1 Week","1M":"1 Month"};
 // Range to seconds map
-var RNG={{"1D":86400,"1W":604800,"1M":2592000,"3M":7776000,"6M":15552000,"1Y":31536000,"2Y":63072000,"ALL":0}};
-function initChart(){{
+var RNG={"1D":86400,"1W":604800,"1M":2592000,"3M":7776000,"6M":15552000,"1Y":31536000,"2Y":63072000,"ALL":0};
+function initChart(){
   var cw=document.getElementById('cw');
-  chart=LightweightCharts.createChart(document.getElementById('lwchart'),{{
+  chart=LightweightCharts.createChart(document.getElementById('lwchart'),{
     width:cw.clientWidth,height:cw.clientHeight-28,
-    layout:{{background:{{type:'solid',color:'#0A0F1E'}},textColor:'#94A3B8',fontSize:11}},
-    grid:{{vertLines:{{color:'rgba(255,255,255,0.03)'}},horzLines:{{color:'rgba(255,255,255,0.03)'}}}},
-    crosshair:{{mode:LightweightCharts.CrosshairMode.Normal}},
-    localization:{{
-      timeFormatter:function(t){{
+    layout:{background:{type:'solid',color:'#0A0F1E'},textColor:'#94A3B8',fontSize:11},
+    grid:{vertLines:{color:'rgba(255,255,255,0.03)'},horzLines:{color:'rgba(255,255,255,0.03)'}},
+    crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+    localization:{
+      timeFormatter:function(t){
         var dt=new Date(t*1000);
-        return dt.toLocaleString('en-IN',{{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}});
-      }}
-    }},
-    rightPriceScale:{{borderColor:'rgba(255,255,255,0.06)'}},
-    timeScale:{{borderColor:'rgba(255,255,255,0.06)',timeVisible:true,secondsVisible:false,tickMarkFormatter:function(t){{
+        return dt.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+      }
+    },
+    rightPriceScale:{borderColor:'rgba(255,255,255,0.06)'},
+    timeScale:{borderColor:'rgba(255,255,255,0.06)',timeVisible:true,secondsVisible:false,tickMarkFormatter:function(t){
       var dt=new Date(t*1000);
-      return dt.toLocaleString('en-IN',{{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}});
-    }}}},
-    watermark:{{visible:false}}
-  }});
-  cs=chart.addCandlestickSeries({{upColor:'#26a69a',downColor:'#ef5350',borderUpColor:'#26a69a',borderDownColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350'}});
-  vs=chart.addHistogramSeries({{priceFormat:{{type:'volume'}},priceScaleId:'',scaleMargins:{{top:0.85,bottom:0}}}});
-  var d={_m15_json};
-  if(d&&d.length){{
+      return dt.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+    }},
+    watermark:{visible:false}
+  });
+  cs=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderUpColor:'#26a69a',borderDownColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+  vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.85,bottom:0}});
+  var d=__M15_JSON__;
+  if(d&&d.length){
     allData=d;
-    cs.setData(d.map(function(x){{return{{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}}}) );
-    vs.setData(d.map(function(x){{return{{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}}}) );
+    cs.setData(d.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}) );
+    vs.setData(d.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}) );
     chart.timeScale().fitContent();
     upPL(d[d.length-1]);
-  }}
-  chart.subscribeCrosshairMove(function(p){{
-    if(p.time){{var c=p.seriesData.get(cs);if(c)upPL(c);}}
-  }});
-  new ResizeObserver(function(){{
+  }
+  chart.subscribeCrosshairMove(function(p){
+    if(p.time){var c=p.seriesData.get(cs);if(c)upPL(c);}
+  });
+  new ResizeObserver(function(){
     var w=document.getElementById('cw');
     chart.resize(w.clientWidth,w.clientHeight-28);
-  }}).observe(document.getElementById('cw'));
-  document.getElementById('sb').textContent='Live · R76 · {_coin_label} · Auto 15s';
-}}
-function fmtIST(t){{
+  }).observe(document.getElementById('cw'));
+  document.getElementById('sb').textContent='Live · R76 · __COIN_LABEL__ · Auto 15s';
+}
+function fmtIST(t){
   if(!t)return '';
   var dt=new Date(t*1000);
-  return dt.toLocaleString('en-IN',{{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}})+' IST';
-}}
-function upPL(c){{
+  return dt.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' IST';
+}
+function upPL(c){
   var el=document.getElementById('pl');
-  if(el&&c&&c.close!=null){{
+  if(el&&c&&c.close!=null){
     var v=parseFloat(c.close);
-    el.textContent='$'+v.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:6}});
+    el.textContent='$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
     el.style.color=c.close>=c.open?'#26a69a':'#ef5350';
-  }}
+  }
   var el2=document.getElementById('ohlc');
-  if(el2&&c&&c.open!=null){{
+  if(el2&&c&&c.open!=null){
     var dtStr=c.time?'<span style="color:#F59E0B;margin-right:8px;">'+fmtIST(c.time)+'</span>':'';
     el2.innerHTML=dtStr+
       '<span style="color:#94A3B8">O</span> '+parseFloat(c.open).toFixed(4)+
       ' <span style="color:#26a69a">H</span> '+parseFloat(c.high).toFixed(4)+
       ' <span style="color:#ef5350">L</span> '+parseFloat(c.low).toFixed(4)+
       ' <span style="color:#94A3B8">C</span> '+parseFloat(c.close).toFixed(4);
-  }}
-}}
-function lTF(tf,btn,keepRange){{
+  }
+}
+function lTF(tf,btn,keepRange){
   cTF=tf;
-  document.querySelectorAll('.tfb').forEach(function(b){{b.classList.remove('act');}});
+  document.querySelectorAll('.tfb').forEach(function(b){b.classList.remove('act');});
   if(btn)btn.classList.add('act');
   document.getElementById('sb').textContent='Loading '+tf+'...';
   var lim=TFL[tf]||200;
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+tf+'&limit='+lim)
-    .then(function(r){{return r.json();}})
-    .then(function(raw){{
+    .then(function(r){return r.json();})
+    .then(function(raw){
       if(!Array.isArray(raw))throw new Error('bad');
-      allData=raw.map(function(c){{return{{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4]),volume:parseFloat(c[5])}};}});
-      cs.setData(allData.map(function(x){{return{{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}}}));
-      vs.setData(allData.map(function(x){{return{{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}}}));
+      allData=raw.map(function(c){return{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4]),volume:parseFloat(c[5])};});
+      cs.setData(allData.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}));
+      vs.setData(allData.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}));
       chart.timeScale().fitContent();
       upPL(allData[allData.length-1]);
-      if(!keepRange){{document.querySelectorAll('.rb').forEach(function(b){{b.classList.remove('ract');}});}}
-      document.getElementById('sb').textContent='Live · '+(TFN[tf]||tf)+' · {_coin_label} · Auto 15s';
-    }})
-    .catch(function(){{document.getElementById('sb').textContent='Load error. Retry 15s.';}});
-}}
-function setRange(r,btn){{
-  document.querySelectorAll('.rb').forEach(function(b){{b.classList.remove('ract');}});
+      if(!keepRange){document.querySelectorAll('.rb').forEach(function(b){b.classList.remove('ract');});}
+      document.getElementById('sb').textContent='Live · '+(TFN[tf]||tf)+' · __COIN_LABEL__ · Auto 15s';
+    })
+    .catch(function(){document.getElementById('sb').textContent='Load error. Retry 15s.';});
+}
+function setRange(r,btn){
+  document.querySelectorAll('.rb').forEach(function(b){b.classList.remove('ract');});
   if(btn)btn.classList.add('ract');
   var now=Math.floor(Date.now()/1000);
   var sec=RNG[r]||0;
-  if(sec===0){{
+  if(sec===0){
     chart.timeScale().fitContent();
-  }} else {{
+  } else {
     var from=now-sec;
-    chart.timeScale().setVisibleRange({{from:from,to:now}});
-  }}
+    chart.timeScale().setVisibleRange({from:from,to:now});
+  }
   // Auto-switch TF based on range for best view
-  var autoTF={{"1D":"15m","1W":"1h","1M":"4h","3M":"1d","6M":"1d","1Y":"1d","2Y":"1w","ALL":"1M"}};
-  if(autoTF[r]&&autoTF[r]!==cTF){{
+  var autoTF={"1D":"15m","1W":"1h","1M":"4h","3M":"1d","6M":"1d","1Y":"1d","2Y":"1w","ALL":"1M"};
+  if(autoTF[r]&&autoTF[r]!==cTF){
     var btn2=document.getElementById('b'+autoTF[r].replace('m','m').replace('h','h').replace('d','d').replace('w','w').replace('M','M'));
     // map TF to button id
-    var tfToBtn={{"1m":"b1m","5m":"b5m","15m":"b15m","30m":"b30m","1h":"b1h","4h":"b4h","12h":"b12h","1d":"b1d","1w":"b1w","1M":"b1M"}};
+    var tfToBtn={"1m":"b1m","5m":"b5m","15m":"b15m","30m":"b30m","1h":"b1h","4h":"b4h","12h":"b12h","1d":"b1d","1w":"b1w","1M":"b1M"};
     var bid=tfToBtn[autoTF[r]];
     var nbtn=document.getElementById(bid);
     lTF(autoTF[r],nbtn,true);
     // After loading, re-apply range
-    setTimeout(function(){{
+    setTimeout(function(){
       if(sec===0)chart.timeScale().fitContent();
-      else chart.timeScale().setVisibleRange({{from:now-sec,to:now}});
-    }},1200);
-  }}
-}}
-function refr(){{
+      else chart.timeScale().setVisibleRange({from:now-sec,to:now});
+    },1200);
+  }
+}
+function refr(){
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+cTF+'&limit=2')
-    .then(function(r){{return r.json();}})
-    .then(function(raw){{
+    .then(function(r){return r.json();})
+    .then(function(raw){
       if(!Array.isArray(raw)||!raw.length)return;
       var c=raw[raw.length-1];
-      var cd={{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])}};
+      var cd={time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])};
       cs.update(cd);
-      vs.update({{time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'  }});
+      vs.update({time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'  });
       upPL(cd);
-    }}).catch(function(){{}});
-}}
+    }).catch(function(){});
+}
 initChart();
 setInterval(refr,15000);
 </script>
-</body></html>"""
+</body></html>""".replace("__COIN_LABEL__", _coin_label).replace("__SYMBOL__", symbol).replace("__M15_JSON__", _m15_json)
     components.html(_lwc_html, height=640, scrolling=False)
 
     st.markdown("<hr>", unsafe_allow_html=True)
