@@ -217,7 +217,7 @@ def _public_error(error):
     if isinstance(error, (ValueError, RuntimeError)):
         return str(error)
     logger.exception("Payment gateway error")
-    return "Payment could not be processed. Check server logs and Razorpay credentials."
+    return f"Payment error ({type(error).__name__}): {str(error)[:160]}"
 
 
 def create_checkout_order(username: str, plan_id: str = DEFAULT_PLAN_ID, amount_rupees=None) -> dict:
