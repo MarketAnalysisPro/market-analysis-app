@@ -1961,9 +1961,8 @@ def render_main_market_dashboard():
         st.markdown("</div>", unsafe_allow_html=True)
     st.markdown("<hr>", unsafe_allow_html=True)
     # -----------------------------------------------------
-    # BINANCE M15 LIVE CANDLESTICK CHART (LightweightCharts v4)
+    # BINANCE LIVE CANDLESTICK CHART (LightweightCharts v4)
     # -----------------------------------------------------
-    st.subheader("📈 Live M15 Candlestick Chart — Binance Data")
     _m15_data = get_m15_klines(symbol, limit=200)
     _m15_json = __import__('json').dumps(_m15_data)
     _coin_label = symbol.replace("USDT", "") + "/USDT"
@@ -1972,95 +1971,179 @@ def render_main_market_dashboard():
 <head>
 <meta charset="utf-8">
 <style>
-*{{margin:0;padding:0;box-sizing:border-box;}}
-body{{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}}
-#cw{{position:relative;width:100%;height:580px;background:#0A0F1E;border-radius:12px;overflow:hidden;}}
-#lwchart{{width:100%;height:100%;}}
-#tb{{position:absolute;top:10px;left:12px;z-index:10;display:flex;gap:6px;align-items:center;}}
-.tfb{{background:#1E293B;color:#94A3B8;border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;}}
-.tfb:hover,.tfb.act{{background:#F59E0B;color:#111;border-color:#F59E0B;}}
-#pl{{position:absolute;top:10px;right:60px;z-index:10;color:#F8FAFC;font-size:14px;font-weight:700;font-family:monospace;background:rgba(15,23,42,0.85);padding:4px 10px;border-radius:6px;}}
-#fsb{{position:absolute;top:10px;right:12px;z-index:10;background:#1E293B;color:#E2E8F0;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;}}
-#sb{{position:absolute;bottom:8px;left:12px;z-index:10;font-size:11px;color:#64748B;}}
-#pl2{{position:absolute;top:10px;left:160px;z-index:10;color:#94A3B8;font-size:12px;font-family:monospace;}}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
+#cw{position:relative;width:100%;height:600px;background:#0A0F1E;}
+#lwchart{width:100%;height:100%;}
+/* Top toolbar */
+#tb{position:absolute;top:8px;left:8px;z-index:10;display:flex;gap:4px;align-items:center;flex-wrap:wrap;}
+.tfb{background:#1A2235;color:#94A3B8;border:1px solid rgba(255,255,255,0.08);border-radius:5px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s;}
+.tfb:hover{background:#2D3A52;color:#E2E8F0;}
+.tfb.act{background:#E76F51;color:#fff;border-color:#E76F51;}
+.sep{width:1px;height:16px;background:rgba(255,255,255,0.1);margin:0 2px;}
+/* Price label */
+#pl{position:absolute;top:8px;right:52px;z-index:10;color:#F8FAFC;font-size:14px;font-weight:700;font-family:monospace;background:rgba(10,15,30,0.9);padding:3px 10px;border-radius:5px;}
+#fsb{position:absolute;top:8px;right:8px;z-index:10;background:#1A2235;color:#94A3B8;border:1px solid rgba(255,255,255,0.1);border-radius:5px;padding:3px 8px;font-size:13px;cursor:pointer;}
+/* OHLC row */
+#ohlc{position:absolute;top:36px;left:8px;z-index:10;color:#64748B;font-size:11px;font-family:monospace;}
+/* Range bar at bottom */
+#rb{position:absolute;bottom:0;left:0;right:0;z-index:10;background:rgba(10,15,30,0.95);border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;gap:2px;padding:5px 8px;}
+.rb{background:transparent;color:#64748B;border:none;border-radius:4px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s;}
+.rb:hover{color:#E2E8F0;background:#1A2235;}
+.rb.ract{color:#E76F51;border-bottom:2px solid #E76F51;}
+#sb{position:absolute;bottom:30px;left:8px;z-index:10;font-size:10px;color:#334155;}
 </style>
 </head>
 <body>
 <div id="cw">
   <div id="tb">
-    <span style="color:#F8FAFC;font-weight:700;font-size:13px;margin-right:4px;">{_coin_label}</span>
-    <button class="tfb act" id="b15m" onclick="lTF('15m',this)">M15</button>
-    <button class="tfb" id="b1h"  onclick="lTF('1h',this)">H1</button>
-    <button class="tfb" id="b4h"  onclick="lTF('4h',this)">H4</button>
-    <button class="tfb" id="b1d"  onclick="lTF('1d',this)">D1</button>
-    <button class="tfb" id="b1w"  onclick="lTF('1w',this)">W1</button>
+    <span style="color:#94A3B8;font-weight:700;font-size:12px;margin-right:2px;">{_coin_label}</span>
+    <div class="sep"></div>
+    <button class="tfb" id="b1m"  onclick="lTF('1m',this)">1m</button>
+    <button class="tfb" id="b5m"  onclick="lTF('5m',this)">5m</button>
+    <button class="tfb act" id="b15m" onclick="lTF('15m',this)">R76</button>
+    <button class="tfb" id="b30m" onclick="lTF('30m',this)">30m</button>
+    <div class="sep"></div>
+    <button class="tfb" id="b1h"  onclick="lTF('1h',this)">1H</button>
+    <button class="tfb" id="b4h"  onclick="lTF('4h',this)">4H</button>
+    <button class="tfb" id="b12h" onclick="lTF('12h',this)">12H</button>
+    <div class="sep"></div>
+    <button class="tfb" id="b1d"  onclick="lTF('1d',this)">1D</button>
+    <button class="tfb" id="b1w"  onclick="lTF('1w',this)">1W</button>
+    <button class="tfb" id="b1M"  onclick="lTF('1M',this)">1M</button>
   </div>
-  <div id="pl2"></div>
-  <div id="pl">—</div>
-  <button id="fsb" onclick="var e=document.getElementById('cw');if(!document.fullscreenElement)e.requestFullscreen();else document.exitFullscreen();">⛶</button>
+  <div id="ohlc"></div>
+  <div id="pl">-</div>
+  <button id="fsb" title="Fullscreen" onclick="var e=document.getElementById('cw');if(!document.fullscreenElement)e.requestFullscreen();else document.exitFullscreen();">&#x26F6;</button>
   <div id="lwchart"></div>
-  <div id="sb">● Binance Live · M15 · {_coin_label}</div>
+  <!-- Range selector bar -->
+  <div id="rb">
+    <span style="color:#334155;font-size:10px;margin-right:6px;">RANGE:</span>
+    <button class="rb" onclick="setRange('1D',this)">1D</button>
+    <button class="rb" onclick="setRange('1W',this)">1W</button>
+    <button class="rb" onclick="setRange('1M',this)">1M</button>
+    <button class="rb" onclick="setRange('3M',this)">3M</button>
+    <button class="rb" onclick="setRange('6M',this)">6M</button>
+    <button class="rb" onclick="setRange('1Y',this)">1Y</button>
+    <button class="rb" onclick="setRange('2Y',this)">2Y</button>
+    <button class="rb" onclick="setRange('ALL',this)">ALL</button>
+  </div>
+  <div id="sb"></div>
 </div>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-var SYM="{symbol}",cTF="15m",chart,cs,vs;
-var TFL={{"15m":200,"1h":200,"4h":150,"1d":365,"1w":100}};
-var TFN={{"15m":"M15","1h":"H1","4h":"H4","1d":"D1","1w":"W1"}};
+var SYM="{symbol}",cTF="15m",chart,cs,vs,allData=[];
+var TFL={{"1m":200,"5m":200,"15m":200,"30m":200,"1h":200,"4h":200,"12h":200,"1d":365,"1w":200,"1M":120}};
+var TFN={{"1m":"1 Min","5m":"5 Min","15m":"R76","30m":"30 Min","1h":"1 Hour","4h":"4 Hour","12h":"12 Hour","1d":"1 Day","1w":"1 Week","1M":"1 Month"}};
+// Range to seconds map
+var RNG={{"1D":86400,"1W":604800,"1M":2592000,"3M":7776000,"6M":15552000,"1Y":31536000,"2Y":63072000,"ALL":0}};
 function initChart(){{
   var cw=document.getElementById('cw');
   chart=LightweightCharts.createChart(document.getElementById('lwchart'),{{
-    width:cw.clientWidth,height:cw.clientHeight,
+    width:cw.clientWidth,height:cw.clientHeight-28,
     layout:{{background:{{type:'solid',color:'#0A0F1E'}},textColor:'#94A3B8',fontSize:11}},
-    grid:{{vertLines:{{color:'rgba(255,255,255,0.04)'}},horzLines:{{color:'rgba(255,255,255,0.04)'}}}},
+    grid:{{vertLines:{{color:'rgba(255,255,255,0.03)'}},horzLines:{{color:'rgba(255,255,255,0.03)'}}}},
     crosshair:{{mode:LightweightCharts.CrosshairMode.Normal}},
-    rightPriceScale:{{borderColor:'rgba(255,255,255,0.08)'}},
-    timeScale:{{borderColor:'rgba(255,255,255,0.08)',timeVisible:true,secondsVisible:false}},
+    localization:{{
+      timeFormatter:function(t){{
+        var dt=new Date(t*1000);
+        return dt.toLocaleString('en-IN',{{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}});
+      }}
+    }},
+    rightPriceScale:{{borderColor:'rgba(255,255,255,0.06)'}},
+    timeScale:{{borderColor:'rgba(255,255,255,0.06)',timeVisible:true,secondsVisible:false,tickMarkFormatter:function(t){{
+      var dt=new Date(t*1000);
+      return dt.toLocaleString('en-IN',{{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}});
+    }}}},
     watermark:{{visible:false}}
   }});
-  cs=chart.addCandlestickSeries({{upColor:'#10B981',downColor:'#EF4444',borderUpColor:'#10B981',borderDownColor:'#EF4444',wickUpColor:'#10B981',wickDownColor:'#EF4444'}});
-  vs=chart.addHistogramSeries({{priceFormat:{{type:'volume'}},priceScaleId:'',scaleMargins:{{top:0.82,bottom:0}}}});
+  cs=chart.addCandlestickSeries({{upColor:'#26a69a',downColor:'#ef5350',borderUpColor:'#26a69a',borderDownColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350'}});
+  vs=chart.addHistogramSeries({{priceFormat:{{type:'volume'}},priceScaleId:'',scaleMargins:{{top:0.85,bottom:0}}}});
   var d={_m15_json};
   if(d&&d.length){{
+    allData=d;
     cs.setData(d.map(function(x){{return{{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}}}) );
-    vs.setData(d.map(function(x){{return{{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(16,185,129,0.4)':'rgba(239,68,68,0.4)'}}}}) );
+    vs.setData(d.map(function(x){{return{{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}}}) );
     chart.timeScale().fitContent();
     upPL(d[d.length-1]);
   }}
   chart.subscribeCrosshairMove(function(p){{
     if(p.time){{var c=p.seriesData.get(cs);if(c)upPL(c);}}
   }});
-  new ResizeObserver(function(){{var w=document.getElementById('cw');chart.resize(w.clientWidth,w.clientHeight);}}).observe(document.getElementById('cw'));
+  new ResizeObserver(function(){{
+    var w=document.getElementById('cw');
+    chart.resize(w.clientWidth,w.clientHeight-28);
+  }}).observe(document.getElementById('cw'));
+  document.getElementById('sb').textContent='Live · R76 · {_coin_label} · Auto 15s';
+}}
+function fmtIST(t){{
+  if(!t)return '';
+  var dt=new Date(t*1000);
+  return dt.toLocaleString('en-IN',{{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}})+' IST';
 }}
 function upPL(c){{
   var el=document.getElementById('pl');
   if(el&&c&&c.close!=null){{
     var v=parseFloat(c.close);
     el.textContent='$'+v.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:6}});
-    el.style.color=c.close>=c.open?'#10B981':'#EF4444';
+    el.style.color=c.close>=c.open?'#26a69a':'#ef5350';
   }}
-  var el2=document.getElementById('pl2');
-  if(el2&&c){{
-    el2.textContent='O:'+parseFloat(c.open).toFixed(4)+' H:'+parseFloat(c.high).toFixed(4)+' L:'+parseFloat(c.low).toFixed(4)+' C:'+parseFloat(c.close).toFixed(4);
+  var el2=document.getElementById('ohlc');
+  if(el2&&c&&c.open!=null){{
+    var dtStr=c.time?'<span style="color:#F59E0B;margin-right:8px;">'+fmtIST(c.time)+'</span>':'';
+    el2.innerHTML=dtStr+
+      '<span style="color:#94A3B8">O</span> '+parseFloat(c.open).toFixed(4)+
+      ' <span style="color:#26a69a">H</span> '+parseFloat(c.high).toFixed(4)+
+      ' <span style="color:#ef5350">L</span> '+parseFloat(c.low).toFixed(4)+
+      ' <span style="color:#94A3B8">C</span> '+parseFloat(c.close).toFixed(4);
   }}
 }}
-function lTF(tf,btn){{
+function lTF(tf,btn,keepRange){{
   cTF=tf;
   document.querySelectorAll('.tfb').forEach(function(b){{b.classList.remove('act');}});
   if(btn)btn.classList.add('act');
-  document.getElementById('sb').textContent='⟳ Loading '+TFN[tf]+'...';
+  document.getElementById('sb').textContent='Loading '+tf+'...';
   var lim=TFL[tf]||200;
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+tf+'&limit='+lim)
     .then(function(r){{return r.json();}})
     .then(function(raw){{
       if(!Array.isArray(raw))throw new Error('bad');
-      cs.setData(raw.map(function(c){{return{{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])}}}}));
-      vs.setData(raw.map(function(c){{return{{time:Math.floor(c[0]/1000),value:parseFloat(c[5]),color:parseFloat(c[4])>=parseFloat(c[1])?'rgba(16,185,129,0.4)':'rgba(239,68,68,0.4)'}}}}));
+      allData=raw.map(function(c){{return{{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4]),volume:parseFloat(c[5])}};}});
+      cs.setData(allData.map(function(x){{return{{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}}}));
+      vs.setData(allData.map(function(x){{return{{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}}}));
       chart.timeScale().fitContent();
-      var last=raw[raw.length-1];
-      upPL({{open:parseFloat(last[1]),high:parseFloat(last[2]),low:parseFloat(last[3]),close:parseFloat(last[4])}});
-      document.getElementById('sb').textContent='● Binance Live \xb7 '+TFN[tf]+' \xb7 {_coin_label}';
+      upPL(allData[allData.length-1]);
+      if(!keepRange){{document.querySelectorAll('.rb').forEach(function(b){{b.classList.remove('ract');}});}}
+      document.getElementById('sb').textContent='Live · '+(TFN[tf]||tf)+' · {_coin_label} · Auto 15s';
     }})
-    .catch(function(){{document.getElementById('sb').textContent='\u26a0 Load error. Retrying in 15s.';}});
+    .catch(function(){{document.getElementById('sb').textContent='Load error. Retry 15s.';}});
+}}
+function setRange(r,btn){{
+  document.querySelectorAll('.rb').forEach(function(b){{b.classList.remove('ract');}});
+  if(btn)btn.classList.add('ract');
+  var now=Math.floor(Date.now()/1000);
+  var sec=RNG[r]||0;
+  if(sec===0){{
+    chart.timeScale().fitContent();
+  }} else {{
+    var from=now-sec;
+    chart.timeScale().setVisibleRange({{from:from,to:now}});
+  }}
+  // Auto-switch TF based on range for best view
+  var autoTF={{"1D":"15m","1W":"1h","1M":"4h","3M":"1d","6M":"1d","1Y":"1d","2Y":"1w","ALL":"1M"}};
+  if(autoTF[r]&&autoTF[r]!==cTF){{
+    var btn2=document.getElementById('b'+autoTF[r].replace('m','m').replace('h','h').replace('d','d').replace('w','w').replace('M','M'));
+    // map TF to button id
+    var tfToBtn={{"1m":"b1m","5m":"b5m","15m":"b15m","30m":"b30m","1h":"b1h","4h":"b4h","12h":"b12h","1d":"b1d","1w":"b1w","1M":"b1M"}};
+    var bid=tfToBtn[autoTF[r]];
+    var nbtn=document.getElementById(bid);
+    lTF(autoTF[r],nbtn,true);
+    // After loading, re-apply range
+    setTimeout(function(){{
+      if(sec===0)chart.timeScale().fitContent();
+      else chart.timeScale().setVisibleRange({{from:now-sec,to:now}});
+    }},1200);
+  }}
 }}
 function refr(){{
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+cTF+'&limit=2')
@@ -2070,7 +2153,7 @@ function refr(){{
       var c=raw[raw.length-1];
       var cd={{time:Math.floor(c[0]/1000),open:parseFloat(c[1]),high:parseFloat(c[2]),low:parseFloat(c[3]),close:parseFloat(c[4])}};
       cs.update(cd);
-      vs.update({{time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(16,185,129,0.4)':'rgba(239,68,68,0.4)'}});
+      vs.update({{time:cd.time,value:parseFloat(c[5]),color:cd.close>=cd.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'  }});
       upPL(cd);
     }}).catch(function(){{}});
 }}
@@ -2078,7 +2161,7 @@ initChart();
 setInterval(refr,15000);
 </script>
 </body></html>"""
-    components.html(_lwc_html, height=600, scrolling=False)
+    components.html(_lwc_html, height=640, scrolling=False)
 
     st.markdown("<hr>", unsafe_allow_html=True)
     st.subheader("🌐 Global Crypto Benchmark Overview")
