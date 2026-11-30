@@ -1960,9 +1960,11 @@ def render_main_market_dashboard():
                 st.metric("MACD", "Insufficient Data")
         st.markdown("</div>", unsafe_allow_html=True)
     st.markdown("<hr>", unsafe_allow_html=True)
-    # -----------------------------------------------------
-    # BINANCE LIVE CANDLESTICK CHART (LightweightCharts v4)
-    # -----------------------------------------------------
+
+# =========================================================
+# LIVE CANDLESTICK CHART (ISOLATED FROM 5s FRAGMENT RELOAD)
+# =========================================================
+def render_live_candlestick_chart():
     _m15_data = get_m15_klines(symbol, limit=200)
     _m15_json = __import__('json').dumps(_m15_data)
     _coin_label = symbol.replace("USDT", "") + "/USDT"
@@ -2163,6 +2165,9 @@ setInterval(refr,15000);
 </body></html>""".replace("__COIN_LABEL__", _coin_label).replace("__SYMBOL__", symbol).replace("__M15_JSON__", _m15_json)
     components.html(_lwc_html, height=640, scrolling=False)
 
+@fragment_decorator
+def render_lower_market_dashboard():
+    market_data = get_live_market_data(symbol)
     st.markdown("<hr>", unsafe_allow_html=True)
     st.subheader("🌐 Global Crypto Benchmark Overview")
     overview_coins = ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
@@ -2262,3 +2267,5 @@ setInterval(refr,15000);
         </div>
         """, unsafe_allow_html=True)
 render_main_market_dashboard()
+render_live_candlestick_chart()
+render_lower_market_dashboard()
