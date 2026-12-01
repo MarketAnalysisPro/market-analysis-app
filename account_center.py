@@ -90,14 +90,7 @@ def render_checkout(username, plan_id="week_1"):
           document.getElementById("pay").onclick = function() {{
             cashfree.checkout({{
               paymentSessionId: {ps_id},
-              redirectTarget: "_modal"
-            }}).then(function(result) {{
-              if (result && result.paymentDetails) {{
-                const url = new URL(window.top.location.href);
-                url.search = "";
-                url.searchParams.set("cf_order_id", {ord_id});
-                window.top.location.href = url.toString();
-              }}
+              redirectTarget: "_top"
             }});
           }};
         </script>

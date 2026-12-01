@@ -1394,18 +1394,11 @@ def _render_cashfree_widget(order: dict, btn_id: str, session_key: str, verify_k
         e.preventDefault();
         cashfree.checkout({{
           paymentSessionId: "{ps_id}",
-          redirectTarget: "_modal"
-        }}).then(function(result) {{
-          if (result && result.paymentDetails) {{
-            var url = new URL(window.parent.location.href);
-            url.searchParams.set("cf_order_id", "{ord_id}");
-            if ({ext_js}) url.searchParams.set("cf_extend", "1");
-            window.parent.location.href = url.toString();
-          }}
+          redirectTarget: "_top"
         }});
       }});
     </script>
-    """, height=700, scrolling=True)
+    """, height=90, scrolling=False)
     _, _v_col, _ = st.columns([1, 2, 1])
     with _v_col:
         if st.button("✅ I Completed Payment — Verify & Unlock", use_container_width=True, key=verify_key):
