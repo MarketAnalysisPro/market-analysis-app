@@ -103,7 +103,8 @@ def render_checkout(username, plan_id="week_1"):
         </script>
         </body></html>
         """,
-        height=110,
+        height=700,
+        scrolling=True,
     )
 
 def render_user_center(username):

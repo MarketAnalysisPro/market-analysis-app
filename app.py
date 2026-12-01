@@ -1405,7 +1405,7 @@ def _render_cashfree_widget(order: dict, btn_id: str, session_key: str, verify_k
         }});
       }});
     </script>
-    """, height=90, scrolling=False)
+    """, height=700, scrolling=True)
     _, _v_col, _ = st.columns([1, 2, 1])
     with _v_col:
         if st.button("✅ I Completed Payment — Verify & Unlock", use_container_width=True, key=verify_key):
