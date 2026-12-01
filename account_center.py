@@ -90,7 +90,7 @@ def render_checkout(username, plan_id="week_1"):
           document.getElementById("pay").onclick = function() {{
             cashfree.checkout({{
               paymentSessionId: {ps_id},
-              redirectTarget: "_top"
+              redirectTarget: "_blank"
             }});
           }};
         </script>

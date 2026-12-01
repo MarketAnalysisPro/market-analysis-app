@@ -1394,7 +1394,7 @@ def _render_cashfree_widget(order: dict, btn_id: str, session_key: str, verify_k
         e.preventDefault();
         cashfree.checkout({{
           paymentSessionId: "{ps_id}",
-          redirectTarget: "_top"
+          redirectTarget: "_blank"
         }});
       }});
     </script>
