@@ -28,8 +28,8 @@ def _notice(result):
         st.error(message)
 
 
-def render_checkout(username, plan_id="vip_pass"):
-    """Show the fixed plan and open Razorpay Checkout in the configured mode."""
+def render_checkout(username, plan_id="week_1"):
+    """Show the fixed plan and open Cashfree Checkout in the configured mode."""
     config = get_gateway_config()
     try:
         plan = get_single_plan(plan_id)
@@ -39,7 +39,6 @@ def render_checkout(username, plan_id="vip_pass"):
 
     mode = config["mode"]
     mode_label = "LIVE MODE" if mode == "live" else "TEST MODE"
-    mode_color = "#F59E0B" if mode == "live" else "#38BDF8"
     st.markdown(
         f"""
         <div class="kukutv-vip-card">
@@ -48,105 +47,64 @@ def render_checkout(username, plan_id="vip_pass"):
             <div class="kukutv-price">₹{plan['amount']}</div>
             <p style="color:#94A3B8;margin-top:0.6rem;">
                 {int(plan['duration_days'])} days of VIP market terminal access.
-                The price is set on the server. VIP starts only after Razorpay signature verification.
+                The price is set on the server. VIP starts only after Cashfree payment verification.
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    if config.get("live_blocked"):
-        st.warning(
-            "Live mode was requested but is not armed. Checkout is staying in test mode. "
-            "Set RAZORPAY_MODE=live, RAZORPAY_LIVE_ENABLED=true, and rzp_live keys only when you are ready to accept real payments."
-        )
     if mode == "test":
-        st.caption("Test mode uses Razorpay test keys and test cards. No live charge is created.")
+        st.caption("Test mode uses Cashfree Sandbox keys. No live charge is created.")
     else:
-        st.warning("Live mode is on. A captured payment will charge the customer's real payment method.")
+        st.warning("Live mode is on. A completed payment will charge the customer's real payment method.")
 
     if not config["configured"]:
-        st.info(
-            "Add RAZORPAY_TEST_KEY_ID and RAZORPAY_TEST_KEY_SECRET to the environment or Streamlit secrets "
-            "before opening checkout."
-        )
+        st.info("Add CASHFREE_APP_ID and CASHFREE_SECRET_KEY to Streamlit Secrets before opening checkout.")
         return
 
-    if st.button("Continue to secure checkout", type="primary", use_container_width=True):
-        with st.spinner("Creating a signed Razorpay order..."):
+    if st.button("Continue to secure Cashfree checkout", type="primary", use_container_width=True):
+        with st.spinner("Creating Cashfree order..."):
             order = create_checkout_order(username, plan["id"])
         if not order.get("success"):
             st.error(order.get("message") or "Checkout could not be started.")
             return
-        st.session_state["razorpay_checkout"] = order
+        st.session_state["cashfree_checkout"] = order
 
-    order = st.session_state.get("razorpay_checkout")
+    order = st.session_state.get("cashfree_checkout")
     if not order or not order.get("success"):
         return
-    options = {
-        "key": order["key_id"],
-        "amount": int(order["amount"]),
-        "currency": order["currency"],
-        "name": "Market Analysis App",
-        "description": order["plan_name"],
-        "order_id": order["order_id"],
-        "theme": {"color": "#F59E0B"},
-    }
-    options_json = json.dumps(options)
-    order_id_json = json.dumps(order["order_id"])
+    cf_mode = order.get("cf_mode", "sandbox")
+    ps_id = json.dumps(order["payment_session_id"])
+    ord_id = json.dumps(order["order_id"])
     components.html(
         f"""
         <html><body style="margin:0;background:#0F172A;color:#E2E8F0;font-family:Arial,sans-serif;">
         <button id="pay" style="width:100%;padding:12px 16px;border:0;border-radius:12px;
           background:#F59E0B;color:#111;font-weight:800;cursor:pointer;">
-          Pay {order['currency']} {order['amount_rupees']} with Razorpay
+          Pay {order['currency']} {order['amount_rupees']} with Cashfree
         </button>
         <p style="font-size:12px;color:#94A3B8;">Mode: {mode}. Order {order['order_id']}</p>
-        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+        <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
         <script>
-          const options = {options_json};
-          options.handler = function (response) {{
-            const url = new URL(window.top.location.href);
-            url.search = "";
-            url.searchParams.set("razorpay_payment_id", response.razorpay_payment_id);
-            url.searchParams.set("razorpay_order_id", response.razorpay_order_id);
-            url.searchParams.set("razorpay_signature", response.razorpay_signature);
-            window.top.location.href = url.toString();
-          }};
-          options.modal = {{
-            ondismiss: function () {{
-              const url = new URL(window.top.location.href);
-              url.search = "";
-              url.searchParams.set("payment_result", "cancelled");
-              url.searchParams.set("razorpay_order_id", {order_id_json});
-              window.top.location.href = url.toString();
-            }}
-          }};
-          function openCheckout() {{
-            if (!window.Razorpay) {{
-              document.body.insertAdjacentHTML("beforeend",
-                "<p style='color:#FCA5A5'>Razorpay Checkout could not be loaded.</p>");
-              return;
-            }}
-            const checkout = new Razorpay(options);
-            checkout.on("payment.failed", function (resp) {{
-              const url = new URL(window.top.location.href);
-              url.search = "";
-              url.searchParams.set("payment_result", "failed");
-              url.searchParams.set("razorpay_order_id", {order_id_json});
-              const paymentId = resp && resp.error && resp.error.metadata
-                ? resp.error.metadata.payment_id || "" : "";
-              if (paymentId) url.searchParams.set("razorpay_payment_id", paymentId);
-              window.top.location.href = url.toString();
+          const cashfree = Cashfree({{ mode: "{cf_mode}" }});
+          document.getElementById("pay").onclick = function() {{
+            cashfree.checkout({{
+              paymentSessionId: {ps_id},
+              redirectTarget: "_modal"
+            }}).then(function(result) {{
+              if (result && result.paymentDetails) {{
+                const url = new URL(window.top.location.href);
+                url.search = "";
+                url.searchParams.set("cf_order_id", {ord_id});
+                window.top.location.href = url.toString();
+              }}
             }});
-            checkout.open();
-          }}
-          document.getElementById("pay").onclick = openCheckout;
+          }};
         </script>
         </body></html>
         """,
-        height=120,
+        height=110,
     )
-
 
 def render_user_center(username):
     profile = auth.get_user_profile(username) or {}

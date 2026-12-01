@@ -1366,23 +1366,76 @@ if current_role == "admin":
             st.info("No backups exist yet. Click the button above to create your first backup.")
         st.stop()
 # =========================================================
-# SUBSCRIPTION ACCESS GATE & RAZORPAY CHECKOUT
+# SUBSCRIPTION ACCESS GATE & CASHFREE CHECKOUT
 # =========================================================
-_rzp_order_id = get_query_param("razorpay_order_id")
-_rzp_payment_id = get_query_param("razorpay_payment_id")
-_rzp_signature = get_query_param("razorpay_signature")
-if _rzp_order_id and _rzp_payment_id and _rzp_signature:
+def _render_cashfree_widget(order: dict, btn_id: str, session_key: str, verify_key: str, extend: bool = False):
+    """Render Cashfree JS v3 checkout button and server-side Verify button."""
+    cf_mode = order.get("cf_mode", "sandbox")
+    ps_id = order.get("payment_session_id", "")
+    ord_id = order.get("order_id", "")
+    amt = order.get("amount_rupees", "0")
+    ext_js = "true" if extend else "false"
+    components.html(f"""
+    <div style="display:flex;justify-content:center;padding:8px 0;">
+      <button id="{btn_id}" style="background:linear-gradient(135deg,#10B981,#059669);color:#fff;border:none;border-radius:10px;padding:14px 28px;font-size:16px;font-weight:700;cursor:pointer;font-family:sans-serif;box-shadow:0 4px 15px rgba(16,185,129,0.4);">
+        🔒 Click Here to Pay via Cashfree (₹{amt})
+      </button>
+    </div>
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+    <script>
+      var cashfree = Cashfree({{ mode: "{cf_mode}" }});
+      document.getElementById("{btn_id}").addEventListener("click", function(e) {{
+        e.preventDefault();
+        cashfree.checkout({{
+          paymentSessionId: "{ps_id}",
+          redirectTarget: "_modal"
+        }}).then(function(result) {{
+          if (result && result.paymentDetails) {{
+            var url = new URL(window.parent.location.href);
+            url.searchParams.set("cf_order_id", "{ord_id}");
+            if ({ext_js}) url.searchParams.set("cf_extend", "1");
+            window.parent.location.href = url.toString();
+          }}
+        }});
+      }});
+    </script>
+    """, height=90, scrolling=False)
+    _, _v_col, _ = st.columns([1, 2, 1])
+    with _v_col:
+        if st.button("✅ I Completed Payment — Verify & Unlock", use_container_width=True, key=verify_key):
+            res = verify_checkout_payment(
+                current_user,
+                ord_id,
+                plan_id=order.get("plan_id", "week_1"),
+                extend=extend,
+            )
+            if res.get("success"):
+                st.session_state.pop(session_key, None)
+                st.success(res.get("message", "VIP Pass activated!"))
+                time.sleep(1)
+                st.rerun()
+            elif res.get("pending"):
+                st.warning(res.get("message", "Payment is still pending on Cashfree."))
+            else:
+                st.error(res.get("message", "Verification failed."))
+
+_cf_order_id = get_query_param("cf_order_id")
+_cf_extend = get_query_param("cf_extend") == "1"
+if _cf_order_id:
     _verify_res = verify_checkout_payment(
         current_user,
-        _rzp_order_id,
-        _rzp_payment_id,
-        _rzp_signature,
+        _cf_order_id,
+        extend=_cf_extend,
     )
     clear_query_params()
     if _verify_res.get("success"):
+        st.session_state.pop("pending_cf_order", None)
+        st.session_state.pop("settings_pending_cf_order", None)
         st.success(_verify_res.get("message", "VIP Pass activated!"))
         time.sleep(1)
         st.rerun()
+    elif _verify_res.get("pending"):
+        st.warning(_verify_res.get("message", "Payment is pending."))
     else:
         st.error(_verify_res.get("message", "Payment verification failed."))
 
@@ -1422,69 +1475,19 @@ if current_role != "admin" and not is_sub_active:
         if st.button(f"💳 Pay ₹{plan['amount']} & Unlock VIP Pass", type="primary", use_container_width=True):
             order_res = create_checkout_order(current_user, plan_id=plan["id"])
             if order_res.get("success"):
-                st.session_state["pending_rzp_order"] = order_res
+                st.session_state["pending_cf_order"] = order_res
             else:
-                st.error(order_res.get("message", "Unable to start Razorpay checkout."))
+                st.error(order_res.get("message", "Unable to start Cashfree checkout."))
 
-    pending_order = st.session_state.get("pending_rzp_order")
-    if pending_order and pending_order.get("order_id"):
-        components.html(f"""
-        <div style="display:flex;justify-content:center;padding:8px 0;">
-          <button id="rzp-pay-btn" style="background:linear-gradient(135deg,#10B981,#059669);color:#fff;border:none;border-radius:10px;padding:14px 28px;font-size:16px;font-weight:700;cursor:pointer;font-family:sans-serif;box-shadow:0 4px 15px rgba(16,185,129,0.4);">
-            🔒 Click Here to Open Razorpay (₹{pending_order['amount_rupees']})
-          </button>
-        </div>
-        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-        <script>
-        var options = {{
-            "key": "{pending_order['key_id']}",
-            "amount": "{pending_order['amount']}",
-            "currency": "{pending_order['currency']}",
-            "name": "Market Analysis App",
-            "description": "{pending_order['plan_name']}",
-            "order_id": "{pending_order['order_id']}",
-            "handler": function (response) {{
-                var url = new URL(window.parent.location.href);
-                url.searchParams.set("razorpay_payment_id", response.razorpay_payment_id);
-                url.searchParams.set("razorpay_order_id", response.razorpay_order_id);
-                url.searchParams.set("razorpay_signature", response.razorpay_signature);
-                window.parent.location.href = url.toString();
-            }},
-            "theme": {{ "color": "#F59E0B" }}
-        }};
-        var rzp1 = new Razorpay(options);
-        document.getElementById("rzp-pay-btn").onclick = function(e) {{
-            rzp1.open();
-            e.preventDefault();
-        }};
-        </script>
-        """, height=700, scrolling=True)
-        _, ver_col, _ = st.columns([1, 2, 1])
-        with ver_col:
-            if st.button("✅ I Completed Payment — Verify & Unlock", use_container_width=True):
-                try:
-                    from payment_gateway import get_razorpay_client
-                    client = get_razorpay_client()
-                    order_payments = client.order.payments(pending_order["order_id"]).get("items", [])
-                    captured = [p for p in order_payments if str(p.get("status", "")).lower() == "captured"]
-                    if captured:
-                        pay_id = captured[0]["id"]
-                        import hmac, hashlib
-                        from payment_gateway import get_gateway_config
-                        sec = get_gateway_config()["key_secret"]
-                        sig = hmac.new(sec.encode("utf-8"), f"{pending_order['order_id']}|{pay_id}".encode("utf-8"), hashlib.sha256).hexdigest()
-                        res = verify_checkout_payment(current_user, pending_order["order_id"], pay_id, sig, plan_id=pending_order.get("plan_id", "week_1"))
-                        if res.get("success"):
-                            st.session_state.pop("pending_rzp_order", None)
-                            st.success(res.get("message", "VIP Pass activated!"))
-                            time.sleep(1)
-                            st.rerun()
-                        else:
-                            st.error(res.get("message", "Verification failed."))
-                    else:
-                        st.warning("Payment not captured yet on Razorpay. Please complete the payment first.")
-                except Exception as ver_err:
-                    st.error(f"Verification error: {ver_err}")
+    pending_order = st.session_state.get("pending_cf_order")
+    if pending_order and pending_order.get("payment_session_id"):
+        _render_cashfree_widget(
+            pending_order,
+            btn_id="cf-pay-btn",
+            session_key="pending_cf_order",
+            verify_key="cf_gate_verify_btn",
+            extend=False,
+        )
     st.stop()
 
 # =========================================================
@@ -1628,80 +1631,20 @@ if user_nav == "⚙️ Account & Settings":
         </div>
         """, unsafe_allow_html=True)
         if st.button(f"💳 Pay ₹{_up_plan['amount']} & {'Extend' if is_sub_active else 'Activate'} {_up_plan['name']}", type="primary", key="settings_upgrade_btn", use_container_width=True):
-            _up_res = create_checkout_order(current_user, plan_id=_up_plan["id"])
+            _up_res = create_checkout_order(current_user, plan_id=_up_plan["id"], extend=is_sub_active)
             if _up_res.get("success"):
-                st.session_state["settings_pending_rzp_order"] = _up_res
+                st.session_state["settings_pending_cf_order"] = _up_res
             else:
-                st.error(_up_res.get("message", "Unable to start checkout."))
-        _s_pending = st.session_state.get("settings_pending_rzp_order")
-        if _s_pending and _s_pending.get("order_id"):
-            components.html(f"""
-            <div style="display:flex;justify-content:center;padding:8px 0;">
-              <button id="rzp-settings-btn" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#111;border:none;border-radius:10px;padding:14px 28px;font-size:16px;font-weight:700;cursor:pointer;font-family:sans-serif;box-shadow:0 4px 15px rgba(245,158,11,0.4);">
-                🔒 Click Here to Open Razorpay (₹{_s_pending['amount_rupees']})
-              </button>
-            </div>
-            <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-            <script>
-            var opts = {{
-                "key": "{_s_pending['key_id']}",
-                "amount": "{_s_pending['amount']}",
-                "currency": "{_s_pending['currency']}",
-                "name": "Market Analysis App",
-                "description": "{_s_pending['plan_name']}",
-                "order_id": "{_s_pending['order_id']}",
-                "handler": function (response) {{
-                    var url = new URL(window.parent.location.href);
-                    url.searchParams.set("razorpay_payment_id", response.razorpay_payment_id);
-                    url.searchParams.set("razorpay_order_id", response.razorpay_order_id);
-                    url.searchParams.set("razorpay_signature", response.razorpay_signature);
-                    window.parent.location.href = url.toString();
-                }},
-                "theme": {{ "color": "#F59E0B" }}
-            }};
-            var rzpS = new Razorpay(opts);
-            document.getElementById("rzp-settings-btn").onclick = function(e) {{
-                rzpS.open(); e.preventDefault();
-            }};
-            </script>
-            """, height=120, scrolling=False)
-            _, _sv_col, _ = st.columns([1, 2, 1])
-            with _sv_col:
-                if st.button("✅ Verify & Activate / Extend Plan", use_container_width=True, key="settings_verify_btn"):
-                    try:
-                        from payment_gateway import get_razorpay_client
-                        _sv_client = get_razorpay_client()
-                        _sv_payments = _sv_client.order.payments(_s_pending["order_id"])
-                        _sv_pay_item = next(
-                            (p for p in (_sv_payments.get("items") or []) if p.get("status") == "captured"),
-                            None
-                        )
-                        if _sv_pay_item:
-                            import hmac as _hmac, hashlib as _hashlib
-                            _sv_key_secret = _s_pending.get("key_secret", "")
-                            _sv_body = f"{_s_pending['order_id']}|{_sv_pay_item['id']}"
-                            _sv_expected = _hmac.new(_sv_key_secret.encode(), _sv_body.encode(), _hashlib.sha256).hexdigest()
-                            # Extend if currently active
-                            _sv_extend = is_sub_active
-                            _sv_result = verify_checkout_payment(
-                                current_user,
-                                _s_pending["order_id"],
-                                _sv_pay_item["id"],
-                                _sv_expected,
-                                plan_id=_s_pending.get("plan_id", _up_plan["id"]),
-                                extend=_sv_extend,
-                            )
-                            if _sv_result.get("success"):
-                                st.success(_sv_result.get("message", "Plan activated / extended!"))
-                                del st.session_state["settings_pending_rzp_order"]
-                                time.sleep(1)
-                                st.rerun()
-                            else:
-                                st.error(_sv_result.get("message", "Verification failed."))
-                        else:
-                            st.warning("Payment not yet captured. Complete the Razorpay payment first.")
-                    except Exception as _sv_err:
-                        st.error(f"Verification error: {_sv_err}")
+                st.error(_up_res.get("message", "Unable to start Cashfree checkout."))
+        _s_pending = st.session_state.get("settings_pending_cf_order")
+        if _s_pending and _s_pending.get("payment_session_id"):
+            _render_cashfree_widget(
+                _s_pending,
+                btn_id="cf-settings-btn",
+                session_key="settings_pending_cf_order",
+                verify_key="settings_verify_btn",
+                extend=is_sub_active,
+            )
 
     st.markdown("<hr>", unsafe_allow_html=True)
     st.subheader("🔐 Change Password")
