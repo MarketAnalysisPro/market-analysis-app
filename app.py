@@ -713,7 +713,13 @@ if not st.session_state.logged_in:
                     if registered:
                         st.success("Account created successfully! Please click on 'Sign In' tab to log into your account.")
                     else:
-                        st.error("Registration failed. Username, email, or mobile might already be registered, or format is invalid.")
+                        _reg_err = auth.get_registration_error(
+                            new_username.strip(),
+                            new_email.strip(),
+                            new_mobile.strip(),
+                            new_password,
+                        )
+                        st.error(_reg_err or "Registration failed. Please check your details and try again.")
     st.markdown("<br><hr>", unsafe_allow_html=True)
     f_col1, f_col2, f_col3 = st.columns(3)
     with f_col1:

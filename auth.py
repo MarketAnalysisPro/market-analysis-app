@@ -268,6 +268,32 @@ def authenticate_user(username, password):
 # =========================================================
 # REGISTRATION & USER PROVISIONING
 # =========================================================
+def get_registration_error(username: str, email: str, mobile: str, password: str) -> str:
+    """Return a clear, specific reason why registration would fail, or empty string if valid."""
+    if not all(isinstance(val, str) for val in (username, email, mobile, password)):
+        return "Invalid input format."
+    u = username.strip()
+    e = email.strip().lower()
+    m = mobile.strip()
+    if not u or not e or not m:
+        return "Please fill in username, email, and mobile number."
+    load_users_from_database()
+    if u in USERS or u in USER_DATA or any(k.lower() == u.lower() for k in USER_DATA):
+        return f"Username '{u}' is already taken. Please sign in or choose another username."
+    if not is_valid_real_email(e):
+        return "Please enter a valid, non-disposable email address."
+    if not is_valid_real_mobile(m):
+        return "Please enter a valid 10-digit Indian mobile number (starting with 6-9)."
+    if not validate_password(password):
+        return "Password must be at least 8 characters long."
+    for user in USER_DATA.values():
+        if str(user.get("email", "")).lower() == e:
+            return "This email address is already registered. Please sign in instead."
+        if str(user.get("mobile", "")) == m:
+            return "This mobile number is already registered. Please sign in instead."
+    return ""
+
+
 def register_user(username, email, mobile, password):
     """Register a new user account with strict format validation and password hashing."""
     if not all(isinstance(val, str) for val in (username, email, mobile, password)):
