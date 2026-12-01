@@ -318,6 +318,9 @@ def register_user(username, email, mobile, password):
         if user["mobile"] == mobile:
             return False
     password_hash = hash_password(password)
+    now_utc = datetime.now(timezone.utc)
+    trial_start = now_utc.strftime("%Y-%m-%d %H:%M:%S")
+    trial_expiry = (now_utc + timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
     try:
         with get_connection() as connection:
             connection.execute("""
@@ -329,14 +332,18 @@ def register_user(username, email, mobile, password):
                     role,
                     subscription,
                     active,
-                    subscription_plan
+                    subscription_plan,
+                    subscription_start,
+                    subscription_expires_at
                 )
-                VALUES (?, ?, ?, ?, 'user', 0, 1, 'Free')
+                VALUES (?, ?, ?, ?, 'user', 1, 1, 'Free Trial (24h)', ?, ?)
             """, (
                 username,
                 email,
                 mobile,
-                password_hash
+                password_hash,
+                trial_start,
+                trial_expiry,
             ))
     except (sqlite3.IntegrityError, Exception):
         return False
@@ -345,14 +352,14 @@ def register_user(username, email, mobile, password):
         "mobile": mobile,
         "password": password_hash,
         "role": "user",
-        "subscription": False,
+        "subscription": True,
         "active": True,
-        "subscription_plan": "Free",
-        "subscription_start": None,
-        "subscription_expires_at": None
+        "subscription_plan": "Free Trial (24h)",
+        "subscription_start": trial_start,
+        "subscription_expires_at": trial_expiry
     }
-    record_user_activity(username, "USER_REGISTER", "New user account registered successfully.")
-    record_security_event(username, "USER_REGISTERED", "New account provisioned in SQLite.")
+    record_user_activity(username, "USER_REGISTER", f"New user registered with 24h free trial until {trial_expiry} UTC.")
+    record_security_event(username, "USER_REGISTERED", "New account provisioned with 24h free trial in SQLite.")
     return True
 # =========================================================
 # ROLE & STATUS MANAGEMENT
@@ -495,11 +502,23 @@ def get_user_subscription_info(username: str) -> dict:
     start_str = row["subscription_start"] or "N/A"
     exp_str = row["subscription_expires_at"]
     days_remaining = 0
+    hours_remaining = 0
     if exp_str:
         exp_dt = _parse_timestamp(exp_str)
         if exp_dt:
             diff = exp_dt - datetime.now(timezone.utc)
             days_remaining = max(0, diff.days)
+            hours_remaining = max(0, int(diff.total_seconds() // 3600))
+    has_paid_history = False
+    try:
+        with get_connection() as conn:
+            paid_row = conn.execute(
+                "SELECT 1 FROM payments WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND payment_status = 'success' LIMIT 1",
+                (username,),
+            ).fetchone()
+            has_paid_history = paid_row is not None
+    except Exception:
+        has_paid_history = False
     status_label = "Active" if is_active else ("Expired" if plan_name == "Expired" else "Inactive")
     return {
         "is_active": is_active,
@@ -507,6 +526,8 @@ def get_user_subscription_info(username: str) -> dict:
         "start_date": start_str,
         "expires_at": exp_str or "N/A",
         "days_remaining": days_remaining,
+        "hours_remaining": hours_remaining,
+        "has_paid_history": has_paid_history,
         "status": status_label
     }
 def activate_subscription(username: str, plan_name: str = "Pro Monthly Plan", duration_days: int = 30, extend: bool = False):

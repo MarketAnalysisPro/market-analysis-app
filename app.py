@@ -758,7 +758,10 @@ sub_info = get_user_subscription_info(current_user)
 is_sub_active = sub_info["is_active"]
 role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>USER</span>"
 if is_sub_active:
-    sub_badge = f"<span style='color: #10B981; font-weight: 600;'>● Active ({sub_info['days_remaining']}d remaining)</span>"
+    if sub_info.get("plan") == "Free Trial (24h)":
+        sub_badge = f"<span style='color: #38BDF8; font-weight: 600;'>● Free Trial ({sub_info.get('hours_remaining', 24)}h left)</span>"
+    else:
+        sub_badge = f"<span style='color: #10B981; font-weight: 600;'>● Active ({sub_info['days_remaining']}d remaining)</span>"
 else:
     sub_badge = "<span style='color: #EF4444; font-weight: 600;'>✕ Expired</span>" if sub_info["status"] == "Expired" else "<span style='color: #F59E0B; font-weight: 600;'>○ Inactive (No Pass)</span>"
 st.sidebar.markdown(f"""
@@ -1440,13 +1443,14 @@ if _cf_order_id:
 
 if current_role != "admin" and not is_sub_active:
     from payment_gateway import create_checkout_order, get_single_plan, get_all_plans, get_gateway_config
-    is_expired_user = sub_info.get("status") == "Expired" or sub_info.get("plan") in {"Expired", "Cancelled"}
-    if is_expired_user:
+    has_paid_before = bool(sub_info.get("has_paid_history", False))
+    if has_paid_before:
         all_plans = get_all_plans()
         plan_labels = [f"{p['name']} — ₹{p['amount']} ({p['duration_days']} Days)" for p in all_plans]
         chosen_idx = st.selectbox("Choose Your Renewal Plan", range(len(all_plans)), format_func=lambda i: plan_labels[i], key="vip_plan_selector")
         plan = all_plans[chosen_idx]
     else:
+        st.info("⏳ Your 24-hour free trial has ended. Subscribe below starting at just ₹2 to continue!")
         plan = get_single_plan("week_1")
     gw_cfg = get_gateway_config()
     mode_label = "LIVE PAYMENT" if gw_cfg.get("mode") == "live" else "TEST MODE"
