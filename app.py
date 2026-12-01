@@ -1394,11 +1394,11 @@ def _render_cashfree_widget(order: dict, btn_id: str, session_key: str, verify_k
         e.preventDefault();
         cashfree.checkout({{
           paymentSessionId: "{ps_id}",
-          redirectTarget: "_blank"
+          redirectTarget: "_self"
         }});
       }});
     </script>
-    """, height=90, scrolling=False)
+    """, height=720, scrolling=True)
     _, _v_col, _ = st.columns([1, 2, 1])
     with _v_col:
         if st.button("✅ I Completed Payment — Verify & Unlock", use_container_width=True, key=verify_key):
