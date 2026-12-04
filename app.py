@@ -1130,7 +1130,6 @@ if current_role == "admin":
                     registration = st.checkbox("Allow New Registrations", cfg.get("registration_enabled", "true") == "true")
                     login_enabled = st.checkbox("Allow User Login", cfg.get("login_enabled", "true") == "true")
                 with c2:
-                    subscription = st.checkbox("Enable 5-Day VIP Subscription Feature", cfg.get("subscription_enabled", "true") == "true")
                     ref_list = [5, 10, 15, 30, 60]
                     cur_ref = int(cfg.get("refresh_interval", "5")) if str(cfg.get("refresh_interval", "5")).isdigit() else 5
                     refresh_idx = ref_list.index(cur_ref) if cur_ref in ref_list else 0
@@ -1156,7 +1155,7 @@ if current_role == "admin":
                             "maintenance_mode": str(maintenance).lower(),
                             "registration_enabled": str(registration).lower(),
                             "login_enabled": str(login_enabled).lower(),
-                            "subscription_enabled": str(subscription).lower(),
+                            "subscription_enabled": "false",
                             "refresh_interval": str(refresh),
                             "notification_login": str(notify_login).lower(),
                             "notification_registration": str(notify_registration).lower(),
@@ -1516,7 +1515,7 @@ if user_nav == "⚙️ Account & Settings":
     <div class="fintech-hero-card">
         <h1 style="margin: 0; font-size: 1.85rem;">⚙️ Account & Settings</h1>
         <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">
-            Manage your profile, VIP subscription status, and security preferences.
+            Manage your profile and security preferences.
         </p>
     </div>
     """, unsafe_allow_html=True)
@@ -1678,7 +1677,7 @@ def render_main_market_dashboard():
         st.markdown(f"""
         <div style="display: flex; align-items: baseline; gap: 14px;">
             <h1 style="margin: 0; font-size: 2.2rem;">{coin_name} <span style="font-size: 1.2rem; color: #64748B;">/ USDT</span></h1>
-            <span class="badge-bullish" style="vertical-align: middle;">VIP 5-DAY ACTIVE</span>
+            <span class="badge-bullish" style="vertical-align: middle;">● 100% FREE · LIVE</span>
             <span style="color: #64748B; font-size: 0.85rem;"><span class="live-dot"></span> LIVE AUTO-REFRESH (5s)</span>
         </div>
         """, unsafe_allow_html=True)
@@ -2314,7 +2313,7 @@ def render_lower_market_dashboard():
             <div><b>Data Feed:</b> Real-Time Market Feed</div>
             <div><b>Selected Instrument:</b> {symbol} (Spot)</div>
             <div><b>Payment Gate:</b> Disabled (educational build)</div>
-            <div><b>Account Access:</b> Full VIP Terminal Access</div>
+            <div><b>Account Access:</b> 100% Free Full Terminal Access</div>
             <div><b>Auto-Refresh:</b> Streamlit 5-Second Fragment</div>
             <div style="margin-top: 8px; color: #64748B;">
                 Signals are mathematical calculations based on historical klines and do not constitute professional financial advice.
