@@ -1,7 +1,8 @@
-name: Keep Render Server Alive
+name: Keep Render Alive
 
 on:
   schedule:
+    # Ping every 10 minutes to prevent Render Free Tier 15-min idle sleep
     - cron: "*/10 * * * *"
   workflow_dispatch:
 
@@ -9,6 +10,6 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Render Health Endpoint
+      - name: Ping Market Analysis Render Health Endpoint
         run: |
-          curl -fsSL --retry 2 --max-time 30 https://market-analysis-rg.onrender.com/_stcore/health
+          curl -fsS --max-time 30 "https://market-analysis-rg.onrender.com/_stcore/health" || true

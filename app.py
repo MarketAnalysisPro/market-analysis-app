@@ -122,6 +122,7 @@ def _install_activity_tracking():
 
 _install_activity_tracking()
 
+@st.cache_resource(show_spinner=False)
 def _bootstrap_admin_from_secrets():
     """Provision or sync the admin account from Streamlit Secrets or environment variables."""
     def _read_setting(key, default=""):
@@ -547,13 +548,13 @@ class LiveMarketStore:
                 symbols_to_update = {selected, "BTCUSDT", "ETHUSDT", "BNBUSDT"}
                 for sym in symbols_to_update:
                     self._fetch_symbol(sym)
-                if time.time() - self.last_ticker_update >= 30:
+                if time.time() - self.last_ticker_update >= 120:
                     self._fetch_all_tickers()
                 with self.lock:
                     self.last_symbol_update = time.time()
             except Exception:
                 pass
-            time.sleep(5)
+            time.sleep(20)
     def seed_symbol(self, symbol, m_data, m_stats):
         with self.lock:
             if m_data:
