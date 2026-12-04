@@ -45,29 +45,14 @@ from database import (
 from auth import (
     authenticate_user,
     register_user,
-    check_subscription,
-    get_user_financial_summary,
-    get_user_subscription_info,
-    activate_subscription,
-    create_payment_record,
-    get_payment_record,
     verify_admin_access,
     get_admin_dashboard_summary,
     get_all_users,
-    set_payment_amount,
 )
 from data import get_market_data, get_24h_stats, get_m15_klines
 from indicators import calculate_average, calculate_indicators
 from prediction import get_signal, get_demo_prediction
-import account_center
-import finance
 import free_platform
-from payment_gateway import (
-    verify_checkout_payment,
-    mark_checkout_payment_failed,
-    mark_checkout_payment_cancelled,
-    mark_checkout_payment_pending,
-)
 LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo.png")
 PAGE_ICON = LOGO_PATH if os.path.exists(LOGO_PATH) else "📈"
 # =========================================================
@@ -131,12 +116,7 @@ def _install_activity_tracking():
     ) if r else None)
     wrap("activate_user", lambda a, k, r: (str(a[0]), "ACCOUNT_ACTIVATED", "Account activated") if r else None)
     wrap("deactivate_user", lambda a, k, r: (str(a[0]), "ACCOUNT_DEACTIVATED", "Account deactivated") if r else None)
-    wrap("activate_subscription", lambda a, k, r: (str(a[0]), "SUBSCRIPTION_ACTIVATED", "Subscription activated") if r else None)
-    wrap("deactivate_subscription", lambda a, k, r: (str(a[0]), "SUBSCRIPTION_DEACTIVATED", "Subscription deactivated") if r else None)
-    wrap("create_payment_record", lambda a, k, r: (str(a[0]), "PAYMENT_RECORD_CREATED", "Payment order record created") if r else None)
-    wrap("update_payment_status", lambda a, k, r: (str(a[0]), "PAYMENT_STATUS_UPDATED", f"Payment status set to {a[1] if len(a) > 1 else k.get('status', 'unknown')}") if r else None)
-    wrap("create_withdrawal_request", lambda a, k, r: (str(a[0]), "WITHDRAWAL_REQUEST_CREATED", f"Withdrawal request amount: {a[1] if len(a) > 1 else k.get('amount', 'unknown')}") if r else None)
-    wrap("update_withdrawal_status", lambda a, k, r: (str(a[0]), "WITHDRAWAL_STATUS_UPDATED", f"Withdrawal status set to {a[1] if len(a) > 1 else k.get('status', 'unknown')}") if r else None)
+
 _install_activity_tracking()
 
 def _bootstrap_admin_from_secrets():
@@ -755,24 +735,16 @@ st.sidebar.markdown("""
     <div style="color: #64748B; font-size: 0.75rem;">SaaS Analytics Pro</div>
 </div>
 """, unsafe_allow_html=True)
-# Fetch Subscription Telemetry
-sub_info = get_user_subscription_info(current_user)
-is_sub_active = sub_info["is_active"]
-role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>USER</span>"
-sub_badge = "<span style='color: #10B981; font-weight: 600;'>● 100% Free Access</span>"
+role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>MEMBER</span>"
 st.sidebar.markdown(f"""
 <div class="fintech-card" style="padding: 0.85rem 1rem; margin-bottom: 1rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <span style="font-weight: 700; color: #F8FAFC; font-size: 0.95rem;">{current_user}</span>
         {role_badge}
     </div>
-    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #94A3B8; margin-bottom: 4px;">
-        <span>Plan:</span>
-        <span style="color: #F8FAFC; font-weight: 600;">{'Admin Unlimited' if current_role == 'admin' else 'Free Forever'}</span>
-    </div>
     <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #94A3B8;">
-        <span>Status:</span>
-        <span>{sub_badge}</span>
+        <span>Access:</span>
+        <span style='color: #10B981; font-weight: 600;'>● {'Admin Control' if current_role == 'admin' else '100% Free'}</span>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -828,89 +800,98 @@ if current_role == "admin":
     if admin_menu == "📊 Admin Dashboard":
         st.markdown("""
         <div class="fintech-hero-card">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                 <h1 style="margin: 0; font-size: 1.85rem;">📊 Executive Admin Dashboard</h1>
-                <span class='badge-bullish'>● PAYMENT RECORDS OVERVIEW</span>
+                <span class='badge-bullish'>● PLATFORM OPERATIONS &amp; ANALYTICS</span>
             </div>
             <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">
-                Real-time database telemetry and 5-Day VIP subscription payment oversight
+                Real-time user growth, engagement telemetry, API health, and system diagnostics
             </p>
         </div>
         """, unsafe_allow_html=True)
-        summary = get_admin_dashboard_summary(current_user)
-        if summary:
-            total_users = int(summary["total_users"] or 0)
-            active_users = int(summary["active_users"] or 0)
-            inactive_users = int(summary["inactive_users"] or 0)
-            active_subs = int(summary.get("active_subscriptions", 0) or 0)
-            expired_subs = int(summary.get("expired_subscriptions", 0) or 0)
-            total_payments = int(summary["total_payments"] or 0)
-            successful_payments = int(summary["successful_payments"] or 0)
-            pending_payments = int(summary["pending_payments"] or 0)
-            live_payments = int(summary.get("live_payments", 0) or 0)
-            total_withdrawals = int(summary["total_withdrawals"] or 0)
-            pending_withdrawals = int(summary["pending_withdrawals"] or 0)
-            completed_withdrawals = int(summary["completed_withdrawals"] or 0)
-            st.subheader("👥 User Account & VIP Subscription Overview")
-            u_c1, u_c2, u_c3, u_c4 = st.columns(4)
-            u_c1.metric("Total Users", f"{total_users:,}")
-            u_c2.metric("Active Accounts", f"{active_users:,}")
-            u_c3.metric("Active 5-Day Passes", f"{active_subs:,}")
-            u_c4.metric("Expired Passes", f"{expired_subs:,}")
-            st.markdown("<hr>", unsafe_allow_html=True)
-            st.subheader("💳 ₹2 Payment Operations & Gateway Telemetry")
-            p_c1, p_c2, p_c3, p_c4 = st.columns(4)
-            p_c1.metric("Total Transactions", f"{total_payments:,}")
-            p_c2.metric("Verified Successful", f"{successful_payments:,}")
-            p_c3.metric("Live Real Payments", f"{live_payments:,}")
-            p_c4.metric("Pending Verifications", f"{pending_payments:,}")
-            # Plotly Charts: Users, Payments, Withdrawals
-            st.markdown("<br>", unsafe_allow_html=True)
-            chart_c1, chart_c2, chart_c3 = st.columns(3)
-            with chart_c1:
-                st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
-                st.caption("User Distribution")
-                fig_users = px.pie(
-                    names=["Active Users", "Inactive Users"],
-                    values=[active_users, max(0, total_users - active_users)],
-                    hole=0.5,
-                    color_discrete_sequence=["#10B981", "#64748B"]
-                )
-                fig_users.update_layout(height=260, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)", font=dict(color="#94A3B8"))
-                st.plotly_chart(fig_users, use_container_width=True)
-                st.markdown("</div>", unsafe_allow_html=True)
-            with chart_c2:
-                st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
-                st.caption("Transactions Breakdown")
-                fig_pay = px.bar(
-                    x=["Successful", "Pending"],
-                    y=[successful_payments, pending_payments],
-                    color=["Successful", "Pending"],
-                    color_discrete_map={"Successful": "#10B981", "Pending": "#F59E0B"}
-                )
-                fig_pay.update_layout(height=260, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#94A3B8"), showlegend=False)
-                st.plotly_chart(fig_pay, use_container_width=True)
-                st.markdown("</div>", unsafe_allow_html=True)
-            with chart_c3:
-                st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
-                st.caption("Withdrawal Overview")
-                fig_with = px.bar(
-                    x=["Pending", "Completed"],
-                    y=[pending_withdrawals, completed_withdrawals],
-                    color=["Pending", "Completed"],
-                    color_discrete_map={"Pending": "#F59E0B", "Completed": "#10B981"}
-                )
-                fig_with.update_layout(height=260, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#94A3B8"), showlegend=False)
-                st.plotly_chart(fig_with, use_container_width=True)
-                st.markdown("</div>", unsafe_allow_html=True)
-            st.markdown("<hr>", unsafe_allow_html=True)
-            st.subheader("💰 User Withdrawal Requests")
-            w_c1, w_c2, w_c3 = st.columns(3)
-            w_c1.metric("Total Requests", f"{total_withdrawals:,}")
-            w_c2.metric("Pending Approvals", f"{pending_withdrawals:,}")
-            w_c3.metric("Completed Disbursals", f"{completed_withdrawals:,}")
+        summary = get_admin_dashboard_summary(current_user) or {}
+        total_users = int(summary.get("total_users", 0) or 0)
+        active_users = int(summary.get("active_users", 0) or 0)
+        inactive_users = max(0, total_users - active_users)
+        act_count = get_activity_log_count()
+        sec_count = get_security_log_count()
+        db_snap = get_database_monitor_snapshot(run_integrity_check=False)
+        api_sum = get_api_monitoring_summary()
+        cfg_count = len(get_app_configurations() or {})
+
+        st.subheader("👥 User Growth & Platform Engagement")
+        u_c1, u_c2, u_c3, u_c4 = st.columns(4)
+        u_c1.metric("Total Registered Users", f"{total_users:,}")
+        u_c2.metric("Active Accounts", f"{active_users:,}")
+        u_c3.metric("Inactive Accounts", f"{inactive_users:,}")
+        u_c4.metric("Activity Events", f"{act_count:,}")
+
+        st.markdown("<hr>", unsafe_allow_html=True)
+        st.subheader("🛡️ System Health & Operational Telemetry")
+        s_c1, s_c2, s_c3, s_c4 = st.columns(4)
+        s_c1.metric("Security Events", f"{sec_count:,}")
+        s_c2.metric("Database Status", db_snap.get("status", "UNKNOWN"), delta=f"{db_snap.get('database_size_mb', 0):.2f} MB", delta_color="off")
+        s_c3.metric("API Health Checks (UP)", f"{api_sum.get('up', 0):,} / {api_sum.get('total', 0):,}")
+        s_c4.metric("Active Configurations", f"{cfg_count:,}")
+
+        st.markdown("<br>", unsafe_allow_html=True)
+        chart_c1, chart_c2 = st.columns(2)
+        with chart_c1:
+            st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
+            st.caption("User Account Distribution")
+            fig_users = px.pie(
+                names=["Active Users", "Inactive Users"],
+                values=[active_users, inactive_users],
+                hole=0.55,
+                color_discrete_sequence=["#10B981", "#64748B"],
+            )
+            fig_users.update_layout(
+                height=280,
+                margin=dict(l=10, r=10, t=10, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#94A3B8"),
+            )
+            st.plotly_chart(fig_users, use_container_width=True)
+            st.markdown("</div>", unsafe_allow_html=True)
+
+        with chart_c2:
+            st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
+            st.caption("Top Platform Activity Breakdown")
+            recent_acts = get_activity_logs(limit=200) or []
+            if recent_acts:
+                act_df = pd.DataFrame(recent_acts)
+                if "action" in act_df.columns:
+                    top_acts = act_df["action"].value_counts().head(6).reset_index()
+                    top_acts.columns = ["Action", "Count"]
+                    fig_act = px.bar(
+                        top_acts,
+                        x="Action",
+                        y="Count",
+                        color="Action",
+                        color_discrete_sequence=["#38BDF8", "#10B981", "#F59E0B", "#818CF8", "#34D399", "#FB7185"],
+                    )
+                    fig_act.update_layout(
+                        height=280,
+                        margin=dict(l=10, r=10, t=10, b=10),
+                        paper_bgcolor="rgba(0,0,0,0)",
+                        plot_bgcolor="rgba(0,0,0,0)",
+                        font=dict(color="#94A3B8"),
+                        showlegend=False,
+                    )
+                    st.plotly_chart(fig_act, use_container_width=True)
+                else:
+                    st.info("No activity action breakdown available.")
+            else:
+                st.info("No activity events recorded yet.")
+            st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown("<hr>", unsafe_allow_html=True)
+        st.subheader("🕒 Recent Platform Activity Feed")
+        feed_logs = get_activity_logs(limit=8) or []
+        if feed_logs:
+            st.dataframe(pd.DataFrame(feed_logs), use_container_width=True, hide_index=True)
         else:
-            st.warning("Admin statistics are currently unavailable from the database.")
+            st.info("No recent activity recorded yet.")
         st.stop()
     # -----------------------------------------------------
     # 2. USER MANAGEMENT
@@ -918,8 +899,8 @@ if current_role == "admin":
     elif admin_menu == "👥 User Management":
         st.markdown("""
         <div class="fintech-hero-card">
-            <h1 style="margin: 0; font-size: 1.85rem;">👥 User Directory & 5-Day VIP Lifecycle</h1>
-            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Inspect registered user accounts, active VIP pass status, and expiry dates.</p>
+            <h1 style="margin: 0; font-size: 1.85rem;">👥 User Directory &amp; Account Management</h1>
+            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Inspect registered user accounts, roles, and account status.</p>
         </div>
         """, unsafe_allow_html=True)
         users = get_all_users(current_user)
@@ -931,8 +912,9 @@ if current_role == "admin":
                     df["username"].str.contains(search_username, case=False, na=False) |
                     df["email"].str.contains(search_username, case=False, na=False)
                 ]
+            display_cols = [c for c in ["username", "email", "mobile", "role", "active"] if c in df.columns]
             st.dataframe(
-                df,
+                df[display_cols],
                 use_container_width=True,
                 hide_index=True,
                 column_config={
@@ -940,9 +922,6 @@ if current_role == "admin":
                     "email": st.column_config.TextColumn("Email Address"),
                     "mobile": st.column_config.TextColumn("Mobile Number"),
                     "role": st.column_config.TextColumn("Role"),
-                    "subscription": st.column_config.CheckboxColumn("VIP Active"),
-                    "subscription_plan": st.column_config.TextColumn("Plan"),
-                    "subscription_expires_at": st.column_config.TextColumn("Expires At (UTC)"),
                     "active": st.column_config.CheckboxColumn("Account Active"),
                 }
             )
@@ -1310,7 +1289,12 @@ if current_role == "admin":
         st.markdown("<hr>", unsafe_allow_html=True)
         st.subheader("Database Table Records Overview")
         if current_snap.get("table_counts"):
-            tbl_df = pd.DataFrame([{"Table Name": k, "Row Count": v} for k, v in current_snap["table_counts"].items()])
+            _hidden_tbls = {"payments", "payment_attempts", "withdrawals", "subscription_plans", "ledger_entries", "payout_events"}
+            tbl_df = pd.DataFrame([
+                {"Table Name": k, "Row Count": v}
+                for k, v in current_snap["table_counts"].items()
+                if k not in _hidden_tbls
+            ])
             st.dataframe(tbl_df, use_container_width=True, hide_index=True)
         st.markdown("<hr>", unsafe_allow_html=True)
         st.subheader("Database Diagnostics History")
@@ -1511,8 +1495,8 @@ if user_nav == "⚙️ Account & Settings":
     with p_col2:
         st.markdown(f"""
         <div class="fintech-card">
-            <h3 style="margin-top:0;">🆓 Plan &amp; Access</h3>
-            <p><b>Plan:</b> {'Admin Unlimited' if current_role == 'admin' else '100% Free Forever'}</p>
+            <h3 style="margin-top:0;">🆓 Account Access</h3>
+            <p><b>Access Tier:</b> {'Admin Control' if current_role == 'admin' else '100% Free Forever'}</p>
             <p><b>Status:</b> Active (All Tools Unlocked)</p>
             <p><b>Features:</b> Live Charts, Indicators, Calculators, Journal &amp; Guides</p>
         </div>
