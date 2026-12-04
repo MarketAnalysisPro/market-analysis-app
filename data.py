@@ -100,6 +100,55 @@ def get_m15_klines(symbol: str, limit: int = 200) -> list:
     return []
 
 
+def get_multi_market_klines(ticker: str, interval: str = "15m", range_str: str = "5d") -> list:
+    """
+    Fetch OHLCV candles for Forex, Commodities (Gold/Oil), Indian Stocks/Indices (NSE/BSE),
+    and US Stocks/Indices via public chart endpoint.
+    Returns list of dicts: {time (unix sec), open, high, low, close, volume}.
+    """
+    clean_ticker = str(ticker or "").strip()
+    if not clean_ticker:
+        return []
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_ticker}"
+    params = {"interval": interval, "range": range_str}
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    try:
+        resp = _session.get(url, params=params, headers=headers, timeout=(4, 10))
+        resp.raise_for_status()
+        payload = resp.json()
+        res_list = (payload.get("chart") or {}).get("result") or []
+        if not res_list:
+            return []
+        item = res_list[0]
+        timestamps = item.get("timestamp") or []
+        quote = ((item.get("indicators") or {}).get("quote") or [{}])[0]
+        opens = quote.get("open") or []
+        highs = quote.get("high") or []
+        lows = quote.get("low") or []
+        closes = quote.get("close") or []
+        vols = quote.get("volume") or []
+        candles = []
+        for i, ts in enumerate(timestamps):
+            o = opens[i] if i < len(opens) else None
+            h = highs[i] if i < len(highs) else None
+            l = lows[i] if i < len(lows) else None
+            c = closes[i] if i < len(closes) else None
+            v = vols[i] if i < len(vols) else 0
+            if None in (ts, o, h, l, c):
+                continue
+            candles.append({
+                "time": int(ts),
+                "open": float(o),
+                "high": float(h),
+                "low": float(l),
+                "close": float(c),
+                "volume": float(v or 0),
+            })
+        return candles
+    except Exception:
+        return []
+
+
 def get_24h_stats(symbol: str) -> dict:
     """
     Fetch 24-hour rolling price statistics from Binance Spot API.

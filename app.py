@@ -49,7 +49,7 @@ from auth import (
     get_admin_dashboard_summary,
     get_all_users,
 )
-from data import get_market_data, get_24h_stats, get_m15_klines
+from data import get_market_data, get_24h_stats, get_m15_klines, get_multi_market_klines
 from indicators import calculate_average, calculate_indicators
 from prediction import get_signal, get_demo_prediction
 import free_platform
@@ -631,7 +631,7 @@ if not st.session_state.logged_in:
     with col_stat:
         st.markdown("""
         <div style="text-align: right; padding-top: 10px;">
-            <span class="badge-bullish">● BINANCE PUBLIC DATA</span>
+            <span class="badge-bullish">● LIVE MARKET DATA</span>
             <div style="color: #64748B; font-size: 0.8rem; margin-top: 4px;">PBKDF2-SHA256 Encrypted</div>
         </div>
         """, unsafe_allow_html=True)
@@ -704,7 +704,7 @@ if not st.session_state.logged_in:
     st.markdown("<br><hr>", unsafe_allow_html=True)
     f_col1, f_col2, f_col3 = st.columns(3)
     with f_col1:
-        st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>⚡ Real-time Data:</b> Binance Spot API integration.</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>⚡ Real-time Data:</b> Live institutional market feed.</div>", unsafe_allow_html=True)
     with f_col2:
         st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>🆓 100% Free Access:</b> All charts, calculators &amp; learning tools are completely free.</div>", unsafe_allow_html=True)
     with f_col3:
@@ -1200,7 +1200,7 @@ if current_role == "admin":
         st.markdown("""
         <div class="fintech-hero-card">
             <h1 style="margin: 0; font-size: 1.85rem;">🌐 External API Availability Monitor</h1>
-            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Verify Binance Spot Public API reachability, HTTP latency, and status codes.</p>
+            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Verify external market data endpoint reachability, HTTP latency, and status codes.</p>
         </div>
         """, unsafe_allow_html=True)
         if st.button("▶ Run Full API Health Checks", type="primary"):
@@ -1411,7 +1411,7 @@ if user_nav == "⭐ Watchlist":
     <div class="fintech-hero-card">
         <h1 style="margin: 0; font-size: 1.85rem;">⭐ My Crypto Watchlist</h1>
         <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">
-            Track your favorite Binance Spot pairs with live 24h prices and quick chart switching.
+            Track your favorite global market pairs with live 24h prices and quick chart switching.
         </p>
     </div>
     """, unsafe_allow_html=True)
@@ -1578,7 +1578,7 @@ def render_sidebar_metrics():
     market_data = get_live_market_data(symbol)
     stats = get_live_24h_stats(symbol)
     if not market_data or not stats:
-        st.sidebar.caption("Connecting to Binance live feed...")
+        st.sidebar.caption("Connecting to real-time feed...")
         return
     cur_p = float(market_data[-1]["price"])
     avg_p = float(calculate_average(market_data))
@@ -1616,7 +1616,7 @@ def render_main_market_dashboard():
     market_data = get_live_market_data(symbol)
     stats = get_live_24h_stats(symbol)
     if not market_data or not stats:
-        st.info("⚡ Synchronizing real-time market data from Binance API. The dashboard will populate momentarily.")
+        st.info("⚡ Synchronizing real-time market data feed. The dashboard will populate momentarily.")
         return
     current_price = float(market_data[-1]["price"])
     average = float(calculate_average(market_data))
@@ -1765,6 +1765,120 @@ def render_main_market_dashboard():
 # LIVE CANDLESTICK CHART (ISOLATED FROM 5s FRAGMENT RELOAD)
 # =========================================================
 def render_live_candlestick_chart():
+    st.markdown("<div style='font-size:0.85rem;font-weight:700;color:#94A3B8;text-transform:uppercase;margin-bottom:6px;'>🌐 Multi-Market Chart Explorer</div>", unsafe_allow_html=True)
+    _mc1, _mc2, _mc3 = st.columns([1.3, 1.5, 1.2])
+    with _mc1:
+        _mkt_cat = st.selectbox(
+            "Market / Exchange",
+            ["Crypto (Spot)", "Forex & Commodities", "Indian Market (NSE / BSE)", "US Stocks & Indices", "Custom Ticker"],
+            key="multi_mkt_cat",
+        )
+    _PRESETS = {
+        "Forex & Commodities": {
+            "Gold (XAU/USD)": "GC=F",
+            "Silver (XAG/USD)": "SI=F",
+            "Crude Oil (WTI)": "CL=F",
+            "EUR / USD": "EURUSD=X",
+            "GBP / USD": "GBPUSD=X",
+            "USD / INR": "USDINR=X",
+            "USD / JPY": "USDJPY=X",
+        },
+        "Indian Market (NSE / BSE)": {
+            "NIFTY 50": "^NSEI",
+            "BANK NIFTY": "^NSEBANK",
+            "SENSEX": "^BSESN",
+            "RELIANCE (NSE)": "RELIANCE.NS",
+            "TCS (NSE)": "TCS.NS",
+            "HDFC BANK (NSE)": "HDFCBANK.NS",
+            "INFOSYS (NSE)": "INFY.NS",
+            "SBI (NSE)": "SBIN.NS",
+        },
+        "US Stocks & Indices": {
+            "S&P 500": "^GSPC",
+            "NASDAQ": "^IXIC",
+            "Apple (AAPL)": "AAPL",
+            "Tesla (TSLA)": "TSLA",
+            "NVIDIA (NVDA)": "NVDA",
+            "Microsoft (MSFT)": "MSFT",
+            "Amazon (AMZN)": "AMZN",
+        },
+    }
+    if _mkt_cat != "Crypto (Spot)":
+        with _mc2:
+            if _mkt_cat == "Custom Ticker":
+                _ext_label = st.text_input("Enter Any Symbol (e.g. AAPL, RELIANCE.NS, GC=F, EURUSD=X)", value="GC=F", key="custom_mkt_ticker").strip().upper()
+                _ext_ticker = _ext_label
+            else:
+                _cat_map = _PRESETS[_mkt_cat]
+                _ext_label = st.selectbox("Select Instrument", list(_cat_map.keys()), key=f"inst_{_mkt_cat}")
+                _ext_ticker = _cat_map[_ext_label]
+        with _mc3:
+            _ext_tf_map = {
+                "R76 (15m)": ("15m", "5d"),
+                "1H": ("60m", "1mo"),
+                "1D": ("1d", "3mo"),
+                "1W": ("1wk", "1y"),
+                "1M": ("1mo", "2y"),
+                "1Y": ("1d", "1y"),
+                "ALL": ("1mo", "max"),
+            }
+            _ext_tf_choice = st.selectbox("Timeframe", list(_ext_tf_map.keys()), key="ext_tf_choice")
+            _yi, _yr = _ext_tf_map[_ext_tf_choice]
+        _ext_data = get_multi_market_klines(_ext_ticker, interval=_yi, range_str=_yr)
+        if not _ext_data:
+            st.warning(f"No chart data available right now for {_ext_label} ({_ext_ticker}).")
+            return
+        _ext_json = __import__('json').dumps(_ext_data)
+        _ext_html = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
+#cw{position:relative;width:100%;height:560px;background:#0A0F1E;}
+#lwchart{width:100%;height:100%;}
+#lbl{position:absolute;top:10px;left:12px;z-index:10;color:#F8FAFC;font-weight:700;font-size:13px;}
+#ohlc{position:absolute;top:32px;left:12px;z-index:10;color:#94A3B8;font-size:11px;font-family:monospace;}
+#pl{position:absolute;top:10px;right:52px;z-index:10;color:#F8FAFC;font-size:14px;font-weight:700;font-family:monospace;background:rgba(10,15,30,0.9);padding:3px 10px;border-radius:5px;}
+#fsb{position:absolute;top:10px;right:10px;z-index:10;background:#1A2235;color:#94A3B8;border:1px solid rgba(255,255,255,0.1);border-radius:5px;padding:3px 8px;font-size:13px;cursor:pointer;}
+</style></head><body>
+<div id="cw">
+  <div id="lbl">__EXT_LABEL__ · __EXT_TF__</div>
+  <div id="ohlc"></div>
+  <div id="pl">-</div>
+  <button id="fsb" onclick="var e=document.getElementById('cw');if(!document.fullscreenElement)e.requestFullscreen();else document.exitFullscreen();">&#x26F6;</button>
+  <div id="lwchart"></div>
+</div>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+var cw=document.getElementById('cw');
+var chart=LightweightCharts.createChart(document.getElementById('lwchart'),{
+  width:cw.clientWidth,height:cw.clientHeight,
+  layout:{background:{type:'solid',color:'#0A0F1E'},textColor:'#94A3B8',fontSize:11},
+  grid:{vertLines:{color:'rgba(255,255,255,0.03)'},horzLines:{color:'rgba(255,255,255,0.03)'}},
+  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+  localization:{timeFormatter:function(t){return new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});}},
+  rightPriceScale:{borderColor:'rgba(255,255,255,0.06)'},
+  timeScale:{borderColor:'rgba(255,255,255,0.06)',timeVisible:true,secondsVisible:false},
+  watermark:{visible:false}
+});
+var cs=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderUpColor:'#26a69a',borderDownColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+var vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.85,bottom:0}});
+var d=__EXT_JSON__;
+cs.setData(d.map(function(x){return{time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}}));
+vs.setData(d.map(function(x){return{time:x.time,value:x.volume,color:x.close>=x.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'}}));
+chart.timeScale().fitContent();
+function upd(c){
+  if(!c||c.close==null)return;
+  pl.textContent=Number(c.close).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
+  pl.style.color=c.close>=c.open?'#26a69a':'#ef5350';
+  var dtStr=c.time?('<span style="color:#F59E0B;margin-right:8px;">'+new Date(c.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' IST</span>'):'';
+  ohlc.innerHTML=dtStr+'O '+Number(c.open).toFixed(2)+' H '+Number(c.high).toFixed(2)+' L '+Number(c.low).toFixed(2)+' C '+Number(c.close).toFixed(2);
+}
+upd(d[d.length-1]);
+chart.subscribeCrosshairMove(function(p){if(p.time){var c=p.seriesData.get(cs);if(c)upd(c);}});
+new ResizeObserver(function(){chart.resize(cw.clientWidth,cw.clientHeight);}).observe(cw);
+</script></body></html>""".replace("__EXT_LABEL__", _ext_label).replace("__EXT_TF__", _ext_tf_choice).replace("__EXT_JSON__", _ext_json)
+        components.html(_ext_html, height=580, scrolling=False)
+        return
     _m15_data = get_m15_klines(symbol, limit=200)
     _m15_json = __import__('json').dumps(_m15_data)
     _coin_label = symbol.replace("USDT", "") + "/USDT"
@@ -1985,7 +2099,7 @@ def render_lower_market_dashboard():
     # -----------------------------------------------------
     # ALL USDT SPOT MARKETS WATCHLIST TABLE
     # -----------------------------------------------------
-    st.subheader("📑 Binance Spot Market Screener")
+    st.subheader("📑 Live Spot Market Screener")
     st.caption("Live streaming quote book for all USDT trading pairs.")
     all_market_rows = get_all_usdt_market_tickers()
     if all_market_rows:
@@ -2011,7 +2125,7 @@ def render_lower_market_dashboard():
             },
         )
     else:
-        st.info("Market screener is synchronizing quotes from Binance...")
+        st.info("Market screener is synchronizing live quotes...")
     st.markdown("<hr>", unsafe_allow_html=True)
     # -----------------------------------------------------
     # RECENT TICK EXECUTION & SYSTEM DISCLOSURES
@@ -2036,7 +2150,7 @@ def render_lower_market_dashboard():
         st.subheader("🛡️ Terminal Integrity & Guard")
         st.markdown(f"""
         <div class="fintech-card" style="font-size: 0.82rem; color: #94A3B8; line-height: 1.6;">
-            <div><b>Data Feed:</b> Binance Public Market API</div>
+            <div><b>Data Feed:</b> Real-Time Market Feed</div>
             <div><b>Selected Instrument:</b> {symbol} (Spot)</div>
             <div><b>Payment Gate:</b> Disabled (educational build)</div>
             <div><b>Account Access:</b> Full VIP Terminal Access</div>

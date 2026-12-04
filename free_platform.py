@@ -54,7 +54,7 @@ COMMUNITY_LINKS = {
 }
 
 MARKET_SESSIONS = [
-    {"Market": "Crypto Spot & Futures (Binance)", "Region": "Global", "Open (IST)": "00:00 (24x7)", "Close (IST)": "23:59 (24x7)", "Open (UTC)": "00:00", "Close (UTC)": "23:59"},
+    {"Market": "Crypto Spot & Futures (24x7)", "Region": "Global", "Open (IST)": "00:00 (24x7)", "Close (IST)": "23:59 (24x7)", "Open (UTC)": "00:00", "Close (UTC)": "23:59"},
     {"Market": "NSE / BSE (Indian Equities)", "Region": "India", "Open (IST)": "09:15 AM", "Close (IST)": "03:30 PM", "Open (UTC)": "03:45 AM", "Close (UTC)": "10:00 AM"},
     {"Market": "MCX Commodity Market", "Region": "India", "Open (IST)": "09:00 AM", "Close (IST)": "11:30 PM", "Open (UTC)": "03:30 AM", "Close (UTC)": "06:00 PM"},
     {"Market": "London Stock Exchange (LSE)", "Region": "UK", "Open (IST)": "01:30 PM", "Close (IST)": "10:00 PM", "Open (UTC)": "08:00 AM", "Close (UTC)": "04:30 PM"},
