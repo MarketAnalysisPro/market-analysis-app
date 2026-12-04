@@ -19,7 +19,7 @@ import streamlit.components.v1 as components
 # =========================================================
 # CENTRAL CONFIGURATION (EASY TO UPDATE)
 # =========================================================
-SITE_NAME = "Market Analysis App"
+SITE_NAME = "Market Analysis · Powered by RG"
 LEGAL_OWNER = "Rajput Gauravsingh"
 SUPPORT_EMAIL = "gauravrajput40167@gmail.com"
 SITE_URL = "https://market-analysis-app-nyxvj6aduetktpbppjdjg5.streamlit.app/"
@@ -168,7 +168,7 @@ def render_ad_slot(slot_id: str, label: str = "Sponsored", min_height: int = 90,
 # =========================================================
 # SEO & OPENGRAPH META TAGS HELPER
 # =========================================================
-def inject_seo_meta(page_title: str = "Market Analysis App | Free Crypto & Trading Intelligence", description: str = "100% free real-time crypto charts, RSI/MACD/EMA indicators, trading calculators, trade journal, and technical analysis guides."):
+def inject_seo_meta(page_title: str = "Market Analysis | Powered by RG", description: str = "100% free real-time global charts, RSI/MACD/EMA indicators, trading calculators, trade journal, and technical analysis guides."):
     """Inject OpenGraph & SEO meta tags safely into document head."""
     t_js = json.dumps(page_title)
     d_js = json.dumps(description)

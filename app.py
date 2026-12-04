@@ -190,7 +190,7 @@ if not st.session_state.get("app_integrity_token"):
     st.stop()
 
 st.set_page_config(
-    page_title="Market Analysis App | Quantitative Crypto Intelligence",
+    page_title="Market Analysis | Powered by RG",
     page_icon=PAGE_ICON,
     layout="wide",
     initial_sidebar_state="expanded",
@@ -627,7 +627,7 @@ if not st.session_state.logged_in:
             st.image(LOGO_PATH, width=92)
         st.markdown("""
         <div style="margin-bottom: 0.5rem;">
-            <h1 style="margin: 0; font-size: 2rem;">Market Analysis App</h1>
+            <h1 style="margin: 0; font-size: 2rem;">Market Analysis</h1><div style="color:#F59E0B;font-size:0.85rem;font-weight:700;margin-top:2px;">Powered by RG</div>
             <p style="color: #94A3B8; font-size: 0.95rem;">Educational Technical Charting &amp; Market Data Analytics Software</p>
         </div>
         """, unsafe_allow_html=True)
@@ -731,14 +731,14 @@ if not st.session_state.logged_in:
     st.markdown("<br>", unsafe_allow_html=True)
     p_tab1, p_tab2, p_tab3, p_tab4 = st.tabs(["🔒 Privacy Policy", "📜 Terms & Conditions", "💸 Refund Policy", "📞 Contact Us"])
     with p_tab1:
-        st.caption("**Privacy Policy:** Market Analysis App (operated by **Rajput Gauravsingh**) collects only your username, email, and mobile number for account authentication and subscription management. We do not sell or share personal data with third parties. All passwords are encrypted using PBKDF2-HMAC-SHA256.")
+        st.caption("**Privacy Policy:** Market Analysis (operated by **Rajput Gauravsingh**) collects only your username, email, and mobile number for account authentication and subscription management. We do not sell or share personal data with third parties. All passwords are encrypted using PBKDF2-HMAC-SHA256.")
     with p_tab2:
-        st.caption("**Terms & Conditions:** Market Analysis App is an educational data visualization and technical charting software operated by **Rajput Gauravsingh**. It does not offer financial advice, brokerage, or real-money trading services. By using this platform, you agree to use the analytics strictly for educational purposes.")
+        st.caption("**Terms & Conditions:** Market Analysis is an educational data visualization and technical charting software operated by **Rajput Gauravsingh**. It does not offer financial advice, brokerage, or real-money trading services. By using this platform, you agree to use the analytics strictly for educational purposes.")
     with p_tab3:
         st.caption("**Refund & Cancellation Policy:** Subscription passes (e.g., 1 Week / 2 Weeks / 1 Month / 1 Year VIP Educational Pass) grant immediate digital access to charting tools. Cancellations stop future renewals. For duplicate charges or technical billing issues, contact **Rajput Gauravsingh** within 7 days for a full refund.")
     with p_tab4:
         st.caption("**Contact Us:** Legal Name / Proprietor: **Rajput Gauravsingh** | Email: gauravrajput40167@gmail.com | Response time: 24–48 business hours.")
-    st.markdown("<div style='text-align:center;color:#64748B;font-size:0.78rem;margin-top:0.75rem;'><b>Disclaimer:</b> For educational and analytical purposes only. Not financial or investment advice.<br>© 2026 Market Analysis App · Legal Name: <b style='color:#94A3B8;'>Rajput Gauravsingh</b> · Support: gauravrajput40167@gmail.com</div>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align:center;color:#64748B;font-size:0.78rem;margin-top:0.75rem;'><b>Disclaimer:</b> For educational and analytical purposes only. Not financial or investment advice.<br>© 2026 Market Analysis · Legal Name: <b style='color:#94A3B8;'>Rajput Gauravsingh</b> · Support: gauravrajput40167@gmail.com</div>", unsafe_allow_html=True)
     st.stop()
 # =========================================================
 # SIDEBAR - ACCOUNT, TELEMETRY & SUBSCRIPTION MONITOR
@@ -749,8 +749,8 @@ if os.path.exists(LOGO_PATH):
     st.sidebar.image(LOGO_PATH, width=48)
 st.sidebar.markdown("""
 <div style="padding: 0.25rem 0 0.75rem 0;">
-    <div style="font-weight: 700; color: #F8FAFC; font-size: 1.1rem; line-height: 1.2;">Market Analysis App</div>
-    <div style="color: #64748B; font-size: 0.75rem;">SaaS Analytics Pro</div>
+    <div style="font-weight: 700; color: #F8FAFC; font-size: 1.1rem; line-height: 1.2;">Market Analysis</div>
+    <div style="color: #F59E0B; font-size: 0.75rem; font-weight: 700;">Powered by RG</div>
 </div>
 """, unsafe_allow_html=True)
 role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>MEMBER</span>"
@@ -805,7 +805,7 @@ if current_role == "admin":
             "🌐 API Monitoring",
             "🗄️ Database Monitoring",
             "💾 Backup Status",
-            "📈 Live Market Analysis App",
+            "📈 Live Market Analysis",
         ],
         key="admin_navigation_radio",
         label_visibility="collapsed",
@@ -1001,7 +1001,7 @@ if current_role == "admin":
         st.markdown("<hr>", unsafe_allow_html=True)
         st.subheader("Platform System Specifications")
         sys_info = pd.DataFrame([
-            {"Parameter": "Application Name", "Specification": "Market Analysis App (Fintech SaaS)"},
+            {"Parameter": "Application Name", "Specification": "Market Analysis (Fintech SaaS)"},
             {"Parameter": "Framework Engine", "Specification": f"Streamlit v{st.__version__}"},
             {"Parameter": "Database Engine", "Specification": "SQLite 3 (WAL Non-Blocking Mode)"},
             {"Parameter": "Telemetry Service", "Specification": "psutil Host Diagnostics"},
@@ -1112,7 +1112,7 @@ if current_role == "admin":
                 st.subheader("General Settings")
                 c1, c2 = st.columns(2)
                 with c1:
-                    app_name = st.text_input("Application Name", cfg.get("app_name", "Market Analysis App"), max_chars=100)
+                    app_name = st.text_input("Application Name", cfg.get("app_name", "Market Analysis"), max_chars=100)
                     support_email = st.text_input("Support Email", cfg.get("support_email", "support@market.terminal"))
                     currency_list = ["INR", "USD", "EUR", "GBP"]
                     currency_idx = currency_list.index(cfg.get("currency", "INR")) if cfg.get("currency", "INR") in currency_list else 0
