@@ -732,13 +732,14 @@ if not st.session_state.logged_in:
     st.markdown("<br>", unsafe_allow_html=True)
     p_tab1, p_tab2, p_tab3, p_tab4 = st.tabs(["🔒 Privacy Policy", "📜 Terms & Conditions", "💸 Refund Policy", "📞 Contact Us"])
     with p_tab1:
-        st.caption("**Privacy Policy:** Market Analysis App collects only your username, email, and mobile number for account authentication and subscription management. We do not sell or share personal data with third parties. All passwords are encrypted using PBKDF2-HMAC-SHA256.")
+        st.caption("**Privacy Policy:** Market Analysis App (operated by **Rajput Gauravsingh**) collects only your username, email, and mobile number for account authentication and subscription management. We do not sell or share personal data with third parties. All passwords are encrypted using PBKDF2-HMAC-SHA256.")
     with p_tab2:
-        st.caption("**Terms & Conditions:** Market Analysis App is an educational data visualization and technical charting software. It does not offer financial advice, brokerage, or real-money trading services. By using this platform, you agree to use the analytics strictly for educational purposes.")
+        st.caption("**Terms & Conditions:** Market Analysis App is an educational data visualization and technical charting software operated by **Rajput Gauravsingh**. It does not offer financial advice, brokerage, or real-money trading services. By using this platform, you agree to use the analytics strictly for educational purposes.")
     with p_tab3:
-        st.caption("**Refund & Cancellation Policy:** Subscription passes (e.g., 5-Day VIP Educational Pass) grant immediate digital access to charting tools. Cancellations stop future renewals. For duplicate charges or technical billing issues, contact support within 7 days for a full refund.")
+        st.caption("**Refund & Cancellation Policy:** Subscription passes (e.g., 1 Week / 2 Weeks / 1 Month / 1 Year VIP Educational Pass) grant immediate digital access to charting tools. Cancellations stop future renewals. For duplicate charges or technical billing issues, contact **Rajput Gauravsingh** within 7 days for a full refund.")
     with p_tab4:
-        st.caption("**Contact Us:** Developer / Support: Gaurav Rajput | Email: gauravrajput40167@gmail.com | Response time: 24–48 business hours.")
+        st.caption("**Contact Us:** Legal Name / Proprietor: **Rajput Gauravsingh** | Email: gauravrajput40167@gmail.com | Response time: 24–48 business hours.")
+    st.markdown("<div style='text-align:center;color:#64748B;font-size:0.78rem;margin-top:0.75rem;'>© 2026 Market Analysis App · Legal Name: <b style='color:#94A3B8;'>Rajput Gauravsingh</b> · Support: gauravrajput40167@gmail.com</div>", unsafe_allow_html=True)
     st.stop()
 # =========================================================
 # SIDEBAR - ACCOUNT, TELEMETRY & SUBSCRIPTION MONITOR
