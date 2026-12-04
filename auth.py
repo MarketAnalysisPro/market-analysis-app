@@ -631,7 +631,7 @@ def _payment_row_to_dict(row):
     if "verified_at" in keys and row["verified_at"]:
         record["verified_at"] = row["verified_at"]
     return record
-def create_payment_record(username, amount="0", razorpay_order_id=None, plan_name="Monthly"):
+def create_payment_record(username, amount="0", cashfree_order_id=None, plan_name="Monthly"):
     """Create a new payment record in pending state."""
     if username not in USER_DATA:
         load_users_from_database()
@@ -646,14 +646,14 @@ def create_payment_record(username, amount="0", razorpay_order_id=None, plan_nam
                 username,
                 payment_status,
                 amount,
-                razorpay_order_id,
+                cashfree_order_id,
                 plan_name
             )
             VALUES (?, 'pending', ?, ?, ?)
-        """, (username, str(amount), razorpay_order_id, plan_name))
+        """, (username, str(amount), cashfree_order_id, plan_name))
     PAYMENT_RECORDS.pop(username, None)
     return True
-def update_payment_status(username, status, transaction_id=None, razorpay_payment_id=None):
+def update_payment_status(username, status, transaction_id=None, cashfree_payment_id=None):
     """Update payment status with validation. Allows success, failed, pending, cancelled."""
     allowed_statuses = {"pending", "success", "failed", "cancelled"}
     if status not in allowed_statuses:
@@ -671,18 +671,18 @@ def update_payment_status(username, status, transaction_id=None, razorpay_paymen
                 UPDATE payments
                 SET payment_status = ?,
                     transaction_id = COALESCE(?, transaction_id),
-                    razorpay_payment_id = COALESCE(?, razorpay_payment_id),
+                    cashfree_payment_id = COALESCE(?, cashfree_payment_id),
                     verified_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            """, (status, transaction_id, razorpay_payment_id, row["id"]))
+            """, (status, transaction_id, cashfree_payment_id, row["id"]))
         else:
             connection.execute("""
                 UPDATE payments
                 SET payment_status = ?,
                     transaction_id = COALESCE(?, transaction_id),
-                    razorpay_payment_id = COALESCE(?, razorpay_payment_id)
+                    cashfree_payment_id = COALESCE(?, cashfree_payment_id)
                 WHERE id = ?
-            """, (status, transaction_id, razorpay_payment_id, row["id"]))
+            """, (status, transaction_id, cashfree_payment_id, row["id"]))
     PAYMENT_RECORDS.pop(username, None)
     return True
 def set_payment_amount(username, amount):
@@ -925,7 +925,7 @@ def get_all_payments(admin_username):
                 currency,
                 live_mode,
                 transaction_id,
-                razorpay_order_id,
+                cashfree_order_id,
                 verified_at,
                 created_at
             FROM payments

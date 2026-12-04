@@ -106,8 +106,8 @@ def initialize_database(force=False):
                 payment_status TEXT NOT NULL DEFAULT 'pending',
                 amount TEXT NOT NULL DEFAULT '0',
                 transaction_id TEXT,
-                razorpay_order_id TEXT,
-                razorpay_payment_id TEXT,
+                cashfree_order_id TEXT,
+                cashfree_payment_id TEXT,
                 plan_name TEXT DEFAULT 'Monthly',
                 currency TEXT DEFAULT 'INR',
                 live_mode INTEGER DEFAULT 0,
@@ -121,8 +121,8 @@ def initialize_database(force=False):
             "payment_status": "TEXT NOT NULL DEFAULT 'pending'",
             "amount": "TEXT NOT NULL DEFAULT '0'",
             "transaction_id": "TEXT",
-            "razorpay_order_id": "TEXT",
-            "razorpay_payment_id": "TEXT",
+            "cashfree_order_id": "TEXT",
+            "cashfree_payment_id": "TEXT",
             "plan_name": "TEXT DEFAULT 'Monthly'",
             "currency": "TEXT DEFAULT 'INR'",
             "live_mode": "INTEGER DEFAULT 0",
@@ -137,7 +137,7 @@ def initialize_database(force=False):
             CREATE TABLE IF NOT EXISTS payment_attempts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 payment_id INTEGER NOT NULL,
-                razorpay_payment_id TEXT UNIQUE,
+                cashfree_payment_id TEXT UNIQUE,
                 status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'failed', 'captured')),
                 failure_reason TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -147,7 +147,7 @@ def initialize_database(force=False):
         """)
         _ensure_columns(connection, "payment_attempts", {
             "payment_id": "INTEGER",
-            "razorpay_payment_id": "TEXT",
+            "cashfree_payment_id": "TEXT",
             "status": "TEXT NOT NULL DEFAULT 'pending'",
             "failure_reason": "TEXT",
             "created_at": "TEXT",
@@ -339,7 +339,7 @@ def initialize_database(force=False):
             )
         # High-performance indexes
         connection.execute("CREATE INDEX IF NOT EXISTS idx_payments_username ON payments(username)")
-        connection.execute("CREATE INDEX IF NOT EXISTS idx_payments_order_id ON payments(razorpay_order_id)")
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_payments_order_id ON payments(cashfree_order_id)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_payments_live_mode ON payments(live_mode)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_payment_attempts_payment_id ON payment_attempts(payment_id)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_withdrawals_username ON withdrawals(username)")

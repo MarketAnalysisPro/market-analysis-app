@@ -286,7 +286,7 @@ def create_checkout_order(username: str, plan_id: str = DEFAULT_PLAN_ID, amount_
         cursor = connection.execute(
             """
             INSERT INTO payments (
-                username, payment_status, amount, razorpay_order_id,
+                username, payment_status, amount, cashfree_order_id,
                 plan_name, plan_id, currency, live_mode, provider_status
             ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, 'ACTIVE')
             """,
@@ -358,7 +358,7 @@ def verify_checkout_payment(
             """
             SELECT * FROM payments
             WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))
-              AND razorpay_order_id = ?
+              AND cashfree_order_id = ?
             ORDER BY id DESC LIMIT 1
             """,
             (canonical, clean_order_id),
@@ -458,7 +458,7 @@ def verify_checkout_payment(
         connection.execute(
             """
             INSERT OR IGNORE INTO payment_attempts (
-                payment_id, razorpay_payment_id, status, updated_at
+                payment_id, cashfree_payment_id, status, updated_at
             ) VALUES (?, ?, 'captured', ?)
             """,
             (payment_record["id"], cf_payment_id, start_time_iso),
@@ -468,7 +468,7 @@ def verify_checkout_payment(
             UPDATE payments
             SET payment_status = 'success',
                 transaction_id = ?,
-                razorpay_payment_id = ?,
+                cashfree_payment_id = ?,
                 verified_at = ?,
                 provider_status = 'PAID',
                 failure_reason = NULL
@@ -553,7 +553,7 @@ def _set_open_order_status(username, order_id, status, payment_id, reason):
             SELECT id, payment_status
             FROM payments
             WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))
-              AND razorpay_order_id = ?
+              AND cashfree_order_id = ?
             """,
             (username, order_id),
         ).fetchone()
@@ -568,7 +568,7 @@ def _set_open_order_status(username, order_id, status, payment_id, reason):
         connection.execute(
             """
             INSERT OR IGNORE INTO payment_attempts (
-                payment_id, razorpay_payment_id, status, failure_reason, updated_at
+                payment_id, cashfree_payment_id, status, failure_reason, updated_at
             ) VALUES (?, ?, ?, ?, ?)
             """,
             (record["id"], payment_id, attempt_status, reason[:300], stamp),
@@ -577,7 +577,7 @@ def _set_open_order_status(username, order_id, status, payment_id, reason):
             """
             UPDATE payments
             SET payment_status = ?,
-                razorpay_payment_id = COALESCE(?, razorpay_payment_id),
+                cashfree_payment_id = COALESCE(?, cashfree_payment_id),
                 failure_reason = ?,
                 provider_status = ?
             WHERE id = ? AND payment_status = 'pending'
@@ -618,7 +618,7 @@ def mark_checkout_payment_pending(username, order_id, payment_id="", reason="Pay
         record = connection.execute(
             """
             SELECT payment_status FROM payments
-            WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND razorpay_order_id = ?
+            WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND cashfree_order_id = ?
             """,
             (username, order_id),
         ).fetchone()
@@ -631,7 +631,7 @@ def mark_checkout_payment_pending(username, order_id, payment_id="", reason="Pay
             UPDATE payments
             SET provider_status = 'pending', failure_reason = ?
             WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))
-              AND razorpay_order_id = ?
+              AND cashfree_order_id = ?
               AND payment_status = 'pending'
             """,
             (reason[:300], username, order_id),

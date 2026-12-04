@@ -323,7 +323,7 @@ def list_payments(username, limit=50):
         rows = connection.execute(
             """
             SELECT id, payment_status, amount, currency, plan_name, live_mode,
-                   razorpay_order_id, transaction_id, provider_status, failure_reason,
+                   cashfree_order_id, transaction_id, provider_status, failure_reason,
                    verified_at, created_at
             FROM payments
             WHERE username = ?

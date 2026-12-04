@@ -725,7 +725,7 @@ if not st.session_state.logged_in:
     with f_col1:
         st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>⚡ Real-time Data:</b> Binance Spot API integration.</div>", unsafe_allow_html=True)
     with f_col2:
-        st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>🔒 Payments:</b> Razorpay checkout. Live payouts stay off until authorized.</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>🔒 Payments:</b> Cashfree secure checkout. Live payouts stay off until authorized.</div>", unsafe_allow_html=True)
     with f_col3:
         st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>📊 Technical Indicators:</b> SMA, EMA, RSI &amp; MACD learning tools.</div>", unsafe_allow_html=True)
 

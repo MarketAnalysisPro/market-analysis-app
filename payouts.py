@@ -27,7 +27,7 @@ def live_payouts_enabled() -> bool:
     truthy = {"1", "true", "yes"}
     return (
         flag in truthy
-        and provider in {"razorpayx", "authorized"}
+        and provider in {"cashfree_payout", "authorized"}
         and kyc in truthy
         and safeguards in truthy
     )
