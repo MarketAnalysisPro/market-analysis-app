@@ -152,11 +152,11 @@ def _bootstrap_admin_from_secrets():
                 connection.execute(
                     """
                     UPDATE users
-                    SET password = ?, role = 'admin', active = 1, subscription = 1,
+                    SET email = ?, mobile = ?, password = ?, role = 'admin', active = 1, subscription = 1,
                         subscription_plan = 'Admin Unlimited'
                     WHERE username = ?
                     """,
-                    (password_hash, admin_user),
+                    (admin_email, admin_mobile, password_hash, admin_user),
                 )
             else:
                 connection.execute(
