@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: market-prediction-app
+    name: market-analysis-rg
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
