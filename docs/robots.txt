@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gauravrajput40167-cmyk.github.io/market-analysis-app/sitemap.xml
