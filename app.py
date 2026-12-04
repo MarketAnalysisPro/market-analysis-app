@@ -663,7 +663,7 @@ if not st.session_state.logged_in:
         with login_tab:
             st.markdown("<br>", unsafe_allow_html=True)
             with st.form("login_form", clear_on_submit=False):
-                login_user = st.text_input("Username", placeholder="Enter your username", key="login_username")
+                login_user = st.text_input("Username or Email", placeholder="Enter your username or email", key="login_username")
                 login_pass = st.text_input("Password", type="password", placeholder="••••••••", key="login_password")
                 submit_login = st.form_submit_button("Sign In to Terminal", type="primary", use_container_width=True)
             if submit_login:

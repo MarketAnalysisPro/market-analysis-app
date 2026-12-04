@@ -244,17 +244,32 @@ def login(username, password):
     record_security_event(username or "Unknown", "LOGIN_FAILED", "Non-existent username.", "WARNING")
     record_user_activity(username or "Unknown", "LOGIN_FAILED", "Unknown username.")
     return False
+def _resolve_canonical_username(identifier: str) -> str:
+    """Resolve exact username from case-insensitive username or registered email."""
+    clean = str(identifier or "").strip()
+    if not clean:
+        return ""
+    if clean in USER_DATA:
+        return clean
+    low = clean.lower()
+    for uname, info in USER_DATA.items():
+        if uname.lower() == low or str(info.get("email", "")).strip().lower() == low:
+            return uname
+    return clean
+
+
 def authenticate_user(username, password):
     """Authenticate and return comprehensive session payload."""
     if not isinstance(username, str):
         username = ""
-    username = username.strip()
-    if login(username, password):
+    load_users_from_database()
+    canonical = _resolve_canonical_username(username.strip())
+    if login(canonical, password):
         return {
-            "username": username,
-            "role": get_role(username),
+            "username": canonical,
+            "role": get_role(canonical),
             "logged_in": True,
-            "subscription": check_subscription(username)
+            "subscription": check_subscription(canonical)
         }
     return {
         "username": "",
@@ -287,27 +302,73 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
     smtp_pass = _cfg("SMTP_APP_PASSWORD")
     smtp_host = _cfg("SMTP_HOST", "smtp.gmail.com")
     smtp_port = int(_cfg("SMTP_PORT", "587") or "587")
+    brevo_key = _cfg("BREVO_API_KEY")
+    resend_key = _cfg("RESEND_API_KEY")
 
-    if not smtp_email or not smtp_pass:
-        return False, "Email OTP service is not configured yet. Admin: set SMTP_EMAIL and SMTP_APP_PASSWORD in Streamlit Secrets."
-
-    msg = EmailMessage()
-    msg["Subject"] = f"Market Analysis — Your Verification OTP: {otp_code}"
-    msg["From"] = f"Market Analysis <{smtp_email}>"
-    msg["To"] = to_email
-    msg.set_content(
+    subject = f"Market Analysis — Your Verification OTP: {otp_code}"
+    body_text = (
         f"Hello {username},\n\n"
         f"Your 6-digit verification OTP for Market Analysis is: {otp_code}\n\n"
         f"This OTP is valid for 5 minutes. Do not share it with anyone.\n\n"
         f"Regards,\nMarket Analysis · Powered by RG"
     )
+
+    # 1. Prefer HTTPS Email APIs (works on Render Free tier without SMTP port blocks)
+    if resend_key:
+        try:
+            import requests
+            sender = _cfg("RESEND_FROM", "Market Analysis <onboarding@resend.dev>")
+            r = requests.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                json={"from": sender, "to": [to_email], "subject": subject, "text": body_text},
+                timeout=12,
+            )
+            if r.ok:
+                return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
+        except Exception as err:
+            pass
+
+    if brevo_key and smtp_email:
+        try:
+            import requests
+            r = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": brevo_key, "Content-Type": "application/json"},
+                json={
+                    "sender": {"name": "Market Analysis", "email": smtp_email},
+                    "to": [{"email": to_email, "name": username}],
+                    "subject": subject,
+                    "textContent": body_text,
+                },
+                timeout=12,
+            )
+            if r.ok:
+                return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
+        except Exception as err:
+            pass
+
+    if not smtp_email or not smtp_pass:
+        return False, "Email OTP service is not configured yet. Admin: set SMTP_EMAIL + SMTP_APP_PASSWORD (or BREVO_API_KEY / RESEND_API_KEY) in Environment Variables."
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = f"Market Analysis <{smtp_email}>"
+    msg["To"] = to_email
+    msg.set_content(body_text)
     try:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=12) as server:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
             server.ehlo()
             server.starttls()
             server.login(smtp_email, smtp_pass)
             server.send_message(msg)
         return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
+    except OSError as net_err:
+        return False, (
+            f"SMTP connection blocked/timed out ({net_err}). "
+            "Note: Render Free Tier blocks outbound SMTP ports (587/465). "
+            "Add a free BREVO_API_KEY or RESEND_API_KEY in Render Environment Variables to send OTP over HTTPS!"
+        )
     except Exception as err:
         return False, f"Failed to send OTP email: {err}"
 
