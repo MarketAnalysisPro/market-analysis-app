@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://market-analysis-app-nyxvj6aduetktpbppjdjg5.streamlit.app/sitemap.xml
+Sitemap: https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/sitemap.xml

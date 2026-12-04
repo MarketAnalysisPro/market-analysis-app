@@ -22,7 +22,7 @@ import streamlit.components.v1 as components
 SITE_NAME = "Market Analysis · Powered by RG"
 LEGAL_OWNER = "Rajput Gauravsingh"
 SUPPORT_EMAIL = "gauravrajput40167@gmail.com"
-SITE_URL = "https://market-analysis-app-nyxvj6aduetktpbppjdjg5.streamlit.app/"
+SITE_URL = "https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/"
 
 PARTNER_BROKERS = [
     {
