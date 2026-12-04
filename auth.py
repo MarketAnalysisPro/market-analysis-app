@@ -270,6 +270,7 @@ def authenticate_user(username, password):
 # =========================================================
 def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
     """Send a 6-digit verification OTP to the user's email using configured SMTP credentials."""
+    import os
     import smtplib
     from email.message import EmailMessage
 
