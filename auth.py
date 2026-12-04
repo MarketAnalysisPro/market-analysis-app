@@ -382,7 +382,7 @@ def register_user(username, email, mobile, password, country="Unknown"):
                     subscription_expires_at,
                     country
                 )
-                VALUES (?, ?, ?, ?, 'user', 1, 1, 'Free Trial (24h)', ?, ?, ?)
+                VALUES (?, ?, ?, ?, 'user', 1, 1, 'Free Forever', ?, ?, ?)
             """, (
                 username,
                 email,

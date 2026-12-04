@@ -640,10 +640,9 @@ DATA_ACCESS_TABLES = {
     "Users": {
         "table": "users",
         "columns": [
-            "username", "email", "mobile", "role", "subscription",
-            "subscription_plan", "subscription_start", "subscription_expires_at", "active"
+            "username", "email", "mobile", "country", "role", "active"
         ],
-        "search_columns": ["username", "email", "mobile", "subscription_plan"],
+        "search_columns": ["username", "email", "mobile", "country"],
         "status_column": "active",
         "date_column": None
     },
