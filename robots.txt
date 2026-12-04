@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://market-analysis-app-nyxvj6aduetktpbppjdjg5.streamlit.app/sitemap.xml

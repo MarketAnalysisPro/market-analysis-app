@@ -61,6 +61,7 @@ from indicators import calculate_average, calculate_indicators
 from prediction import get_signal, get_demo_prediction
 import account_center
 import finance
+import free_platform
 from payment_gateway import (
     verify_checkout_payment,
     mark_checkout_payment_failed,
@@ -725,7 +726,7 @@ if not st.session_state.logged_in:
     with f_col1:
         st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>⚡ Real-time Data:</b> Binance Spot API integration.</div>", unsafe_allow_html=True)
     with f_col2:
-        st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>🔒 Payments:</b> Cashfree secure checkout. Live payouts stay off until authorized.</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>🆓 100% Free Access:</b> All charts, calculators &amp; learning tools are completely free.</div>", unsafe_allow_html=True)
     with f_col3:
         st.markdown("<div style='font-size: 0.85rem; color: #94A3B8;'><b style='color: #F8FAFC;'>📊 Technical Indicators:</b> SMA, EMA, RSI &amp; MACD learning tools.</div>", unsafe_allow_html=True)
 
@@ -739,7 +740,7 @@ if not st.session_state.logged_in:
         st.caption("**Refund & Cancellation Policy:** Subscription passes (e.g., 1 Week / 2 Weeks / 1 Month / 1 Year VIP Educational Pass) grant immediate digital access to charting tools. Cancellations stop future renewals. For duplicate charges or technical billing issues, contact **Rajput Gauravsingh** within 7 days for a full refund.")
     with p_tab4:
         st.caption("**Contact Us:** Legal Name / Proprietor: **Rajput Gauravsingh** | Email: gauravrajput40167@gmail.com | Response time: 24–48 business hours.")
-    st.markdown("<div style='text-align:center;color:#64748B;font-size:0.78rem;margin-top:0.75rem;'>© 2026 Market Analysis App · Legal Name: <b style='color:#94A3B8;'>Rajput Gauravsingh</b> · Support: gauravrajput40167@gmail.com</div>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align:center;color:#64748B;font-size:0.78rem;margin-top:0.75rem;'><b>Disclaimer:</b> For educational and analytical purposes only. Not financial or investment advice.<br>© 2026 Market Analysis App · Legal Name: <b style='color:#94A3B8;'>Rajput Gauravsingh</b> · Support: gauravrajput40167@gmail.com</div>", unsafe_allow_html=True)
     st.stop()
 # =========================================================
 # SIDEBAR - ACCOUNT, TELEMETRY & SUBSCRIPTION MONITOR
@@ -758,13 +759,7 @@ st.sidebar.markdown("""
 sub_info = get_user_subscription_info(current_user)
 is_sub_active = sub_info["is_active"]
 role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>USER</span>"
-if is_sub_active:
-    if sub_info.get("plan") == "Free Trial (24h)":
-        sub_badge = f"<span style='color: #38BDF8; font-weight: 600;'>● Free Trial ({sub_info.get('hours_remaining', 24)}h left)</span>"
-    else:
-        sub_badge = f"<span style='color: #10B981; font-weight: 600;'>● Active ({sub_info['days_remaining']}d remaining)</span>"
-else:
-    sub_badge = "<span style='color: #EF4444; font-weight: 600;'>✕ Expired</span>" if sub_info["status"] == "Expired" else "<span style='color: #F59E0B; font-weight: 600;'>○ Inactive (No Pass)</span>"
+sub_badge = "<span style='color: #10B981; font-weight: 600;'>● 100% Free Access</span>"
 st.sidebar.markdown(f"""
 <div class="fintech-card" style="padding: 0.85rem 1rem; margin-bottom: 1rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -773,7 +768,7 @@ st.sidebar.markdown(f"""
     </div>
     <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #94A3B8; margin-bottom: 4px;">
         <span>Plan:</span>
-        <span style="color: #F8FAFC; font-weight: 600;">{sub_info.get('plan', 'VIP 5-Day Pass')}</span>
+        <span style="color: #F8FAFC; font-weight: 600;">{'Admin Unlimited' if current_role == 'admin' else 'Free Forever'}</span>
     </div>
     <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #94A3B8;">
         <span>Status:</span>
@@ -1376,123 +1371,9 @@ if current_role == "admin":
             st.info("No backups exist yet. Click the button above to create your first backup.")
         st.stop()
 # =========================================================
-# SUBSCRIPTION ACCESS GATE & CASHFREE CHECKOUT
+# 100% FREE PLATFORM ACCESS (NO PAYWALL / NO PAID PLANS)
 # =========================================================
-def _render_cashfree_widget(order: dict, btn_id: str, session_key: str, verify_key: str, extend: bool = False):
-    """Render Cashfree JS v3 checkout button and server-side Verify button."""
-    cf_mode = order.get("cf_mode", "sandbox")
-    ps_id = order.get("payment_session_id", "")
-    ord_id = order.get("order_id", "")
-    amt = order.get("amount_rupees", "0")
-    ext_js = "true" if extend else "false"
-    components.html(f"""
-    <div style="display:flex;justify-content:center;padding:8px 0;">
-      <button id="{btn_id}" style="background:linear-gradient(135deg,#10B981,#059669);color:#fff;border:none;border-radius:10px;padding:14px 28px;font-size:16px;font-weight:700;cursor:pointer;font-family:sans-serif;box-shadow:0 4px 15px rgba(16,185,129,0.4);">
-        🔒 Click Here to Pay via Cashfree (₹{amt})
-      </button>
-    </div>
-    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
-    <script>
-      var cashfree = Cashfree({{ mode: "{cf_mode}" }});
-      document.getElementById("{btn_id}").addEventListener("click", function(e) {{
-        e.preventDefault();
-        cashfree.checkout({{
-          paymentSessionId: "{ps_id}",
-          redirectTarget: "_self"
-        }});
-      }});
-    </script>
-    """, height=720, scrolling=True)
-    _, _v_col, _ = st.columns([1, 2, 1])
-    with _v_col:
-        if st.button("✅ I Completed Payment — Verify & Unlock", use_container_width=True, key=verify_key):
-            res = verify_checkout_payment(
-                current_user,
-                ord_id,
-                plan_id=order.get("plan_id", "week_1"),
-                extend=extend,
-            )
-            if res.get("success"):
-                st.session_state.pop(session_key, None)
-                st.success(res.get("message", "VIP Pass activated!"))
-                time.sleep(1)
-                st.rerun()
-            elif res.get("pending"):
-                st.warning(res.get("message", "Payment is still pending on Cashfree."))
-            else:
-                st.error(res.get("message", "Verification failed."))
-
-_cf_order_id = get_query_param("cf_order_id")
-_cf_extend = get_query_param("cf_extend") == "1"
-if _cf_order_id:
-    _verify_res = verify_checkout_payment(
-        current_user,
-        _cf_order_id,
-        extend=_cf_extend,
-    )
-    clear_query_params()
-    if _verify_res.get("success"):
-        st.session_state.pop("pending_cf_order", None)
-        st.session_state.pop("settings_pending_cf_order", None)
-        st.success(_verify_res.get("message", "VIP Pass activated!"))
-        time.sleep(1)
-        st.rerun()
-    elif _verify_res.get("pending"):
-        st.warning(_verify_res.get("message", "Payment is pending."))
-    else:
-        st.error(_verify_res.get("message", "Payment verification failed."))
-
-if current_role != "admin" and not is_sub_active:
-    from payment_gateway import create_checkout_order, get_single_plan, get_all_plans, get_gateway_config
-    has_paid_before = bool(sub_info.get("has_paid_history", False))
-    if has_paid_before:
-        all_plans = get_all_plans()
-        plan_labels = [f"{p['name']} — ₹{p['amount']} ({p['duration_days']} Days)" for p in all_plans]
-        chosen_idx = st.selectbox("Choose Your Renewal Plan", range(len(all_plans)), format_func=lambda i: plan_labels[i], key="vip_plan_selector")
-        plan = all_plans[chosen_idx]
-    else:
-        st.info("⏳ Your 24-hour free trial has ended. Subscribe below starting at just ₹2 to continue!")
-        plan = get_single_plan("week_1")
-    gw_cfg = get_gateway_config()
-    mode_label = "LIVE PAYMENT" if gw_cfg.get("mode") == "live" else "TEST MODE"
-
-    st.markdown(f"""
-    <div class="kukutv-vip-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <span class="kukutv-badge">🔥 {plan.get('name', 'VIP 5-Day Pass')}</span>
-            <span class="badge-bullish">{mode_label}</span>
-        </div>
-        <div style="margin: 1rem 0;">
-            <span class="kukutv-strike">₹{plan.get('original_price', 49)}</span>
-            <span class="kukutv-price">₹{plan.get('amount', 2)}</span>
-            <span style="color: #94A3B8; font-size: 1rem;">/ {plan.get('duration_days', 5)} Days</span>
-        </div>
-        <p style="color: #CBD5E1; font-size: 0.95rem; margin-bottom: 1.25rem;">
-            Unlock real-time Binance Spot signals, RSI/MACD/EMA indicators, TradingView-style charts, and full market screener.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    _, btn_col, _ = st.columns([1, 2, 1])
-    with btn_col:
-        if st.button(f"💳 Pay ₹{plan['amount']} & Unlock VIP Pass", type="primary", use_container_width=True):
-            order_res = create_checkout_order(current_user, plan_id=plan["id"])
-            if order_res.get("success"):
-                st.session_state["pending_cf_order"] = order_res
-            else:
-                st.error(order_res.get("message", "Unable to start Cashfree checkout."))
-
-    pending_order = st.session_state.get("pending_cf_order")
-    if pending_order and pending_order.get("payment_session_id"):
-        _render_cashfree_widget(
-            pending_order,
-            btn_id="cf-pay-btn",
-            session_key="pending_cf_order",
-            verify_key="cf_gate_verify_btn",
-            extend=False,
-        )
-    st.stop()
+free_platform.inject_seo_meta()
 
 # =========================================================
 # USER WORKSPACE NAVIGATION (TERMINAL vs ACCOUNT & SETTINGS)
@@ -1500,10 +1381,46 @@ if current_role != "admin" and not is_sub_active:
 st.sidebar.markdown("<hr>", unsafe_allow_html=True)
 user_nav = st.sidebar.radio(
     "Workspace",
-    ["📈 Live Market Terminal", "⭐ Watchlist", "📅 Economic Calendar", "⚙️ Account & Settings"],
+    [
+        "📈 Live Market Terminal",
+        "🧮 Trading Calculators",
+        "📓 Trade Journal & Checklist",
+        "📚 Learn Technical Analysis",
+        "🕒 Market Timings & Holidays",
+        "⭐ Watchlist",
+        "📅 Economic Calendar",
+        "ℹ️ About & Legal",
+        "⚙️ Account & Settings",
+    ],
     key="user_workspace_nav",
     label_visibility="collapsed",
 )
+free_platform.render_ad_slot("sidebar_desktop_unit", "Sidebar", min_height=200, is_sidebar=True)
+
+if user_nav == "🧮 Trading Calculators":
+    free_platform.render_calculators_page()
+    free_platform.render_community_and_footer()
+    st.stop()
+
+if user_nav == "📓 Trade Journal & Checklist":
+    free_platform.render_journal_page()
+    free_platform.render_community_and_footer()
+    st.stop()
+
+if user_nav == "📚 Learn Technical Analysis":
+    free_platform.render_learn_page()
+    free_platform.render_community_and_footer()
+    st.stop()
+
+if user_nav == "🕒 Market Timings & Holidays":
+    free_platform.render_market_timings_page()
+    free_platform.render_community_and_footer()
+    st.stop()
+
+if user_nav == "ℹ️ About & Legal":
+    free_platform.render_about_legal_page()
+    free_platform.render_community_and_footer()
+    st.stop()
 
 if user_nav == "⭐ Watchlist":
     st.markdown("""
@@ -1594,61 +1511,12 @@ if user_nav == "⚙️ Account & Settings":
     with p_col2:
         st.markdown(f"""
         <div class="fintech-card">
-            <h3 style="margin-top:0;">💎 VIP Subscription</h3>
-            <p><b>Plan:</b> {sub_info.get('plan', 'Free')}</p>
-            <p><b>Status:</b> {sub_info.get('status', 'Inactive')}</p>
-            <p><b>Days Remaining:</b> {sub_info.get('days_remaining', 0)} days</p>
-            <p><b>Expires At (UTC):</b> {sub_info.get('expires_at', 'N/A')}</p>
+            <h3 style="margin-top:0;">🆓 Plan &amp; Access</h3>
+            <p><b>Plan:</b> {'Admin Unlimited' if current_role == 'admin' else '100% Free Forever'}</p>
+            <p><b>Status:</b> Active (All Tools Unlocked)</p>
+            <p><b>Features:</b> Live Charts, Indicators, Calculators, Journal &amp; Guides</p>
         </div>
         """, unsafe_allow_html=True)
-
-    st.markdown("<hr>", unsafe_allow_html=True)
-    # ---- Pre-Renew / Extend / Upgrade Plan (available to all non-admin users) ----
-    if current_role != "admin":
-        from payment_gateway import get_all_plans, create_checkout_order, get_gateway_config
-        st.markdown("<hr>", unsafe_allow_html=True)
-        if is_sub_active:
-            st.subheader("🔄 Renew / Upgrade Plan While Active")
-            st.info(f"Your plan is **active** until {sub_info.get('expires_at', 'N/A')}. "
-                    f"Paying now will **add days on top** of your current expiry — it won't reset.")
-        else:
-            st.subheader("🚀 Activate / Upgrade VIP Plan")
-        _up_plans = get_all_plans()
-        _up_labels = [f"{p['name']} — ₹{p['amount']} ({p['duration_days']} Days)" for p in _up_plans]
-        _up_idx = st.selectbox("Select Plan", range(len(_up_plans)), format_func=lambda i: _up_labels[i], key="settings_upgrade_plan")
-        _up_plan = _up_plans[_up_idx]
-        _gw_cfg = get_gateway_config()
-        _mode_label = "LIVE PAYMENT" if _gw_cfg.get("mode") == "live" else "TEST MODE"
-        st.markdown(f"""
-        <div class="kukutv-vip-card" style="margin: 0.5rem 0 1rem 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
-                <span class="kukutv-badge">💎 {_up_plan.get('name', 'VIP Plan')}</span>
-                <span class="badge-bullish">{_mode_label}</span>
-            </div>
-            <div>
-                <span class="kukutv-price">₹{_up_plan.get('amount', 2)}</span>
-                <span style="color: #94A3B8; font-size: 1rem;"> / {_up_plan.get('duration_days', 7)} Days</span>
-            </div>
-            <p style="color: #CBD5E1; font-size: 0.88rem; margin-top: 0.6rem; margin-bottom: 0;">
-                {'Days will be added on top of your current expiry.' if is_sub_active else 'Unlock full VIP market terminal access.'}
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-        if st.button(f"💳 Pay ₹{_up_plan['amount']} & {'Extend' if is_sub_active else 'Activate'} {_up_plan['name']}", type="primary", key="settings_upgrade_btn", use_container_width=True):
-            _up_res = create_checkout_order(current_user, plan_id=_up_plan["id"], extend=is_sub_active)
-            if _up_res.get("success"):
-                st.session_state["settings_pending_cf_order"] = _up_res
-            else:
-                st.error(_up_res.get("message", "Unable to start Cashfree checkout."))
-        _s_pending = st.session_state.get("settings_pending_cf_order")
-        if _s_pending and _s_pending.get("payment_session_id"):
-            _render_cashfree_widget(
-                _s_pending,
-                btn_id="cf-settings-btn",
-                session_key="settings_pending_cf_order",
-                verify_key="settings_verify_btn",
-                extend=is_sub_active,
-            )
 
     st.markdown("<hr>", unsafe_allow_html=True)
     st.subheader("🔐 Change Password")
@@ -1799,6 +1667,7 @@ def render_main_market_dashboard():
         </div>
         """, unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
+    free_platform.render_ad_slot("navbar_top_banner", "Top Banner", min_height=85)
     # -----------------------------------------------------
     # 4 CORE METRIC CARDS
     # -----------------------------------------------------
@@ -2194,5 +2063,9 @@ def render_lower_market_dashboard():
         </div>
         """, unsafe_allow_html=True)
 render_main_market_dashboard()
+free_platform.render_ad_slot("above_chart_banner", "Market Banner", min_height=85)
 render_live_candlestick_chart()
+free_platform.render_partner_brokers_section()
+free_platform.render_ad_slot("below_chart_banner", "Below Chart", min_height=90)
 render_lower_market_dashboard()
+free_platform.render_community_and_footer()
