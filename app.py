@@ -690,7 +690,41 @@ if not st.session_state.logged_in:
                 with st.form("signup_form", clear_on_submit=False):
                     new_username = st.text_input("Choose Username", placeholder="e.g. trader_pro", key="signup_username")
                     new_email = st.text_input("Email Address", placeholder="name@example.com", key="signup_email")
-                    new_mobile = st.text_input("Mobile Number", placeholder="+919876543210 (10-15 digits)", key="signup_mobile")
+                    _c_col1, _c_col2 = st.columns([1, 1.4])
+                    with _c_col1:
+                        new_country = st.selectbox(
+                            "Country",
+                            [
+                                "India (+91)",
+                                "United States (+1)",
+                                "United Kingdom (+44)",
+                                "UAE (+971)",
+                                "Saudi Arabia (+966)",
+                                "Canada (+1)",
+                                "Australia (+61)",
+                                "Germany (+49)",
+                                "France (+33)",
+                                "Singapore (+65)",
+                                "Japan (+81)",
+                                "Brazil (+55)",
+                                "Indonesia (+62)",
+                                "Malaysia (+60)",
+                                "Thailand (+66)",
+                                "Philippines (+63)",
+                                "Nigeria (+234)",
+                                "South Africa (+27)",
+                                "Pakistan (+92)",
+                                "Bangladesh (+880)",
+                                "Nepal (+977)",
+                                "Sri Lanka (+94)",
+                                "Turkey (+90)",
+                                "South Korea (+82)",
+                                "Other / International",
+                            ],
+                            key="signup_country",
+                        )
+                    with _c_col2:
+                        new_mobile = st.text_input("Mobile Number (with Country Code)", placeholder="e.g. +14155552671 or +919876543210", key="signup_mobile")
                     c_p1, c_p2 = st.columns(2)
                     with c_p1:
                         new_password = st.text_input("Create Password", type="password", placeholder="Min 8 characters", key="signup_password")
@@ -721,6 +755,7 @@ if not st.session_state.logged_in:
                                     "username": new_username.strip(),
                                     "email": new_email.strip().lower(),
                                     "mobile": new_mobile.strip(),
+                                    "country": new_country.split(" (")[0].strip(),
                                     "password": new_password,
                                     "otp": _otp_code,
                                     "expires_at": time.time() + 300,
@@ -769,6 +804,7 @@ if not st.session_state.logged_in:
                             _pending_signup["email"],
                             _pending_signup["mobile"],
                             _pending_signup["password"],
+                            country=_pending_signup.get("country", "Unknown"),
                         )
                         st.session_state.pop("pending_signup", None)
                         if registered:
@@ -982,7 +1018,7 @@ if current_role == "admin":
                     df["username"].str.contains(search_username, case=False, na=False) |
                     df["email"].str.contains(search_username, case=False, na=False)
                 ]
-            display_cols = [c for c in ["username", "email", "mobile", "role", "active"] if c in df.columns]
+            display_cols = [c for c in ["username", "email", "mobile", "country", "role", "active"] if c in df.columns]
             st.dataframe(
                 df[display_cols],
                 use_container_width=True,
@@ -991,10 +1027,16 @@ if current_role == "admin":
                     "username": st.column_config.TextColumn("Username"),
                     "email": st.column_config.TextColumn("Email Address"),
                     "mobile": st.column_config.TextColumn("Mobile Number"),
+                    "country": st.column_config.TextColumn("Country"),
                     "role": st.column_config.TextColumn("Role"),
                     "active": st.column_config.CheckboxColumn("Account Active"),
                 }
             )
+            if "country" in df.columns:
+                _country_counts = df["country"].fillna("Unknown").value_counts().reset_index()
+                _country_counts.columns = ["Country", "Users"]
+                st.caption("🌍 Users by Country:")
+                st.dataframe(_country_counts, use_container_width=True, hide_index=True)
             c1, c2 = st.columns([3, 1])
             with c1:
                 st.caption(f"Total matching users: {len(df):,}")

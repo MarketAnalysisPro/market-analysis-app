@@ -65,16 +65,13 @@ def is_valid_real_email(email: str) -> bool:
     return True
 
 def is_valid_real_mobile(mobile: str) -> bool:
-    digits = re.sub(r"\D", "", mobile)
-    if digits.startswith("91") and len(digits) == 12:
-        digits = digits[2:]
-    if len(digits) != 10:
-        return False
-    if digits[0] not in "6789":
+    """Validate worldwide E.164 international phone numbers (7 to 15 digits)."""
+    digits = re.sub(r"\D", "", str(mobile or ""))
+    if not (7 <= len(digits) <= 15):
         return False
     if len(set(digits)) <= 2:
         return False
-    if digits in {"1234567890", "0123456789", "9876543210"}:
+    if digits in {"1234567890", "0123456789", "9876543210", "123456789", "12345678", "1234567"}:
         return False
     return True
 
@@ -330,7 +327,7 @@ def get_registration_error(username: str, email: str, mobile: str, password: str
     if not is_valid_real_email(e):
         return "Please enter a valid, non-disposable email address."
     if not is_valid_real_mobile(m):
-        return "Please enter a valid 10-digit Indian mobile number (starting with 6-9)."
+        return "Please enter a valid mobile number with country code (7–15 digits, e.g. +14155552671 or +919876543210)."
     if not validate_password(password):
         return "Password must be at least 8 characters long."
     for user in USER_DATA.values():
@@ -341,7 +338,7 @@ def get_registration_error(username: str, email: str, mobile: str, password: str
     return ""
 
 
-def register_user(username, email, mobile, password):
+def register_user(username, email, mobile, password, country="Unknown"):
     """Register a new user account with strict format validation and password hashing."""
     if not all(isinstance(val, str) for val in (username, email, mobile, password)):
         return False
@@ -368,6 +365,7 @@ def register_user(username, email, mobile, password):
     now_utc = datetime.now(timezone.utc)
     trial_start = now_utc.strftime("%Y-%m-%d %H:%M:%S")
     trial_expiry = (now_utc + timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    country_clean = str(country or "Unknown").strip() or "Unknown"
     try:
         with get_connection() as connection:
             connection.execute("""
@@ -381,9 +379,10 @@ def register_user(username, email, mobile, password):
                     active,
                     subscription_plan,
                     subscription_start,
-                    subscription_expires_at
+                    subscription_expires_at,
+                    country
                 )
-                VALUES (?, ?, ?, ?, 'user', 1, 1, 'Free Trial (24h)', ?, ?)
+                VALUES (?, ?, ?, ?, 'user', 1, 1, 'Free Trial (24h)', ?, ?, ?)
             """, (
                 username,
                 email,
@@ -391,6 +390,7 @@ def register_user(username, email, mobile, password):
                 password_hash,
                 trial_start,
                 trial_expiry,
+                country_clean,
             ))
     except (sqlite3.IntegrityError, Exception):
         return False
@@ -982,6 +982,7 @@ def get_all_users(admin_username):
                 username,
                 email,
                 mobile,
+                COALESCE(country, 'Unknown') AS country,
                 role,
                 subscription,
                 subscription_plan,

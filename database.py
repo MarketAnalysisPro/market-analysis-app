@@ -97,6 +97,7 @@ def initialize_database(force=False):
             "subscription_start": "TEXT",
             "subscription_expires_at": "TEXT",
             "display_name": "TEXT",
+            "country": "TEXT DEFAULT 'Unknown'",
         })
         # 2. Payments Table (with Plan, Currency & Live Mode Audit Columns)
         connection.execute("""
