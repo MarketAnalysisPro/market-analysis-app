@@ -154,34 +154,13 @@ def render_ad_slot(slot_id: str, label: str = "Sponsored", min_height: int = 90,
     Replace the inner placeholder div with your <ins class="adsbygoogle"> unit code.
     """
     margin = "0.5rem 0" if is_sidebar else "0.85rem 0"
-    ad_html = f"""
-    <!-- ========================================================= -->
-    <!-- GOOGLE ADSENSE SLOT: {slot_id} ({label})                  -->
-    <!-- Paste your Google AdSense <ins class="adsbygoogle"> here  -->
-    <!-- ========================================================= -->
-    <div id="adsense-slot-{slot_id}" style="
-        width: 100%;
-        min-height: {min_height}px;
-        margin: {margin};
-        padding: 10px 14px;
-        border-radius: 10px;
-        border: 1px dashed rgba(148, 163, 184, 0.28);
-        background: rgba(15, 23, 42, 0.55);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        box-sizing: border-box;
-    ">
-        <span style="font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: #64748B;">
-            Advertisement · {html.escape(label)}
-        </span>
-        <span style="font-size: 0.78rem; color: #94A3B8; margin-top: 3px;">
-            Responsive AdSense Unit (<code>{html.escape(slot_id)}</code>)
-        </span>
+    ad_html = "\n".join(line.strip() for line in f"""
+    <!-- GOOGLE ADSENSE SLOT: {slot_id} ({label}) - Paste your <ins class="adsbygoogle"> unit below -->
+    <div id="adsense-slot-{slot_id}" style="width:100%;min-height:{min_height}px;margin:{margin};padding:10px 14px;border-radius:10px;border:1px dashed rgba(148,163,184,0.28);background:rgba(15,23,42,0.55);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;">
+        <span style="font-size:0.68rem;letter-spacing:0.08em;text-transform:uppercase;color:#64748B;">Advertisement · {html.escape(label)}</span>
+        <span style="font-size:0.78rem;color:#94A3B8;margin-top:3px;">Responsive AdSense Unit (<code>{html.escape(slot_id)}</code>)</span>
     </div>
-    """
+    """.splitlines() if line.strip())
     target = st.sidebar if is_sidebar else st
     target.markdown(ad_html, unsafe_allow_html=True)
 
@@ -243,8 +222,7 @@ def render_partner_brokers_section(compact: bool = False):
     for idx, broker in enumerate(PARTNER_BROKERS):
         with cols[idx]:
             desc_html = "" if compact else f"<p style='color:#94A3B8;font-size:0.82rem;line-height:1.45;margin:8px 0 12px 0;'>{html.escape(broker['description'])}</p>"
-            st.markdown(
-                f"""
+            card_html = "\n".join(line.strip() for line in f"""
                 <div class="fintech-card" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
                     <div>
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -260,9 +238,8 @@ def render_partner_brokers_section(compact: bool = False):
                         {html.escape(broker['cta'])} ↗
                     </a>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            """.splitlines() if line.strip())
+            st.markdown(card_html, unsafe_allow_html=True)
 
 
 # =========================================================
@@ -660,8 +637,7 @@ def render_about_legal_page():
 def render_community_and_footer():
     """Render 'Join Free Market Updates' section + AdSense-compliant legal footer."""
     st.markdown("<hr>", unsafe_allow_html=True)
-    st.markdown(
-        f"""
+    comm_html = "\n".join(line.strip() for line in f"""
         <div class="fintech-card" style="text-align:center; padding: 1.5rem;">
             <h3 style="margin:0 0 6px 0; color:#F8FAFC;">📢 Join Free Market Updates</h3>
             <p style="color:#94A3B8; font-size:0.88rem; margin-bottom:14px;">
@@ -678,9 +654,8 @@ def render_community_and_footer():
                 </a>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    """.splitlines() if line.strip())
+    st.markdown(comm_html, unsafe_allow_html=True)
     st.markdown(
         f"""
         <div style="text-align:center; color:#64748B; font-size:0.78rem; margin-top:1rem; line-height:1.7;">
