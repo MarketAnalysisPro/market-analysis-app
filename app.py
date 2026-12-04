@@ -155,16 +155,31 @@ def _sync_admin_once(admin_user: str, admin_pass: str, admin_email: str, admin_m
                         (password_hash, existing["username"]),
                     )
             else:
-                connection.execute(
-                    """
-                    INSERT INTO users (
-                        username, email, mobile, password, role,
-                        subscription, active, subscription_plan
+                try:
+                    connection.execute(
+                        """
+                        INSERT INTO users (
+                            username, email, mobile, password, role,
+                            subscription, active, subscription_plan
+                        )
+                        VALUES (?, ?, ?, ?, 'admin', 1, 1, 'Admin Unlimited')
+                        """,
+                        (admin_user, admin_email, admin_mobile, password_hash),
                     )
-                    VALUES (?, ?, ?, ?, 'admin', 1, 1, 'Admin Unlimited')
-                    """,
-                    (admin_user, admin_email, admin_mobile, password_hash),
-                )
+                except Exception:
+                    # Fallback if default email/mobile collides with an existing row
+                    fallback_email = f"{admin_user.lower()}_{secrets.token_hex(3)}@admin.local" if "secrets" in dir() else f"{admin_user.lower()}@admin.local"
+                    fallback_mobile = f"9{str(abs(hash(admin_user)))[:9].ljust(9, '0')}"
+                    connection.execute(
+                        """
+                        INSERT OR REPLACE INTO users (
+                            username, email, mobile, password, role,
+                            subscription, active, subscription_plan
+                        )
+                        VALUES (?, ?, ?, ?, 'admin', 1, 1, 'Admin Unlimited')
+                        """,
+                        (admin_user, fallback_email, fallback_mobile, password_hash),
+                    )
             connection.commit()
         auth.load_users_from_database()
     except Exception as bootstrap_err:
