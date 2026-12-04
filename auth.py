@@ -268,6 +268,52 @@ def authenticate_user(username, password):
 # =========================================================
 # REGISTRATION & USER PROVISIONING
 # =========================================================
+def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
+    """Send a 6-digit verification OTP to the user's email using configured SMTP credentials."""
+    import smtplib
+    from email.message import EmailMessage
+
+    def _cfg(key: str, default: str = "") -> str:
+        val = (os.getenv(key) or "").strip()
+        if val:
+            return val
+        try:
+            import streamlit as st
+            if key in st.secrets:
+                return str(st.secrets[key]).strip()
+        except Exception:
+            pass
+        return default
+
+    smtp_email = _cfg("SMTP_EMAIL")
+    smtp_pass = _cfg("SMTP_APP_PASSWORD")
+    smtp_host = _cfg("SMTP_HOST", "smtp.gmail.com")
+    smtp_port = int(_cfg("SMTP_PORT", "587") or "587")
+
+    if not smtp_email or not smtp_pass:
+        return False, "Email OTP service is not configured yet. Admin: set SMTP_EMAIL and SMTP_APP_PASSWORD in Streamlit Secrets."
+
+    msg = EmailMessage()
+    msg["Subject"] = f"Market Analysis — Your Verification OTP: {otp_code}"
+    msg["From"] = f"Market Analysis <{smtp_email}>"
+    msg["To"] = to_email
+    msg.set_content(
+        f"Hello {username},\n\n"
+        f"Your 6-digit verification OTP for Market Analysis is: {otp_code}\n\n"
+        f"This OTP is valid for 5 minutes. Do not share it with anyone.\n\n"
+        f"Regards,\nMarket Analysis · Powered by RG"
+    )
+    try:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=12) as server:
+            server.ehlo()
+            server.starttls()
+            server.login(smtp_email, smtp_pass)
+            server.send_message(msg)
+        return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
+    except Exception as err:
+        return False, f"Failed to send OTP email: {err}"
+
+
 def get_registration_error(username: str, email: str, mobile: str, password: str) -> str:
     """Return a clear, specific reason why registration would fail, or empty string if valid."""
     if not all(isinstance(val, str) for val in (username, email, mobile, password)):

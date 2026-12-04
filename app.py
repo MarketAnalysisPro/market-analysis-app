@@ -685,32 +685,25 @@ if not st.session_state.logged_in:
                             st.error(f"Invalid username or password. ({5 - _fails} attempts remaining before temporary lock)")
         with signup_tab:
             st.markdown("<br>", unsafe_allow_html=True)
-            with st.form("signup_form", clear_on_submit=False):
-                new_username = st.text_input("Choose Username", placeholder="e.g. trader_pro", key="signup_username")
-                new_email = st.text_input("Email Address", placeholder="name@example.com", key="signup_email")
-                new_mobile = st.text_input("Mobile Number", placeholder="+919876543210 (10-15 digits)", key="signup_mobile")
-                c_p1, c_p2 = st.columns(2)
-                with c_p1:
-                    new_password = st.text_input("Create Password", type="password", placeholder="Min 8 characters", key="signup_password")
-                with c_p2:
-                    confirm_password = st.text_input("Confirm Password", type="password", placeholder="Repeat password", key="signup_confirm_password")
-                submit_signup = st.form_submit_button("Create Free Account", type="primary", use_container_width=True)
-            if submit_signup:
-                if not all([new_username.strip(), new_email.strip(), new_mobile.strip(), new_password, confirm_password]):
-                    st.error("Please fill in all required fields.")
-                elif len(new_password) < 8:
-                    st.error("Password must be at least 8 characters long.")
-                elif new_password != confirm_password:
-                    st.error("Passwords do not match. Please re-enter carefully.")
-                else:
-                    registered = register_user(
-                        new_username.strip(),
-                        new_email.strip(),
-                        new_mobile.strip(),
-                        new_password,
-                    )
-                    if registered:
-                        st.success("Account created successfully! Please click on 'Sign In' tab to log into your account.")
+            _pending_signup = st.session_state.get("pending_signup")
+            if not _pending_signup:
+                with st.form("signup_form", clear_on_submit=False):
+                    new_username = st.text_input("Choose Username", placeholder="e.g. trader_pro", key="signup_username")
+                    new_email = st.text_input("Email Address", placeholder="name@example.com", key="signup_email")
+                    new_mobile = st.text_input("Mobile Number", placeholder="+919876543210 (10-15 digits)", key="signup_mobile")
+                    c_p1, c_p2 = st.columns(2)
+                    with c_p1:
+                        new_password = st.text_input("Create Password", type="password", placeholder="Min 8 characters", key="signup_password")
+                    with c_p2:
+                        confirm_password = st.text_input("Confirm Password", type="password", placeholder="Repeat password", key="signup_confirm_password")
+                    submit_signup = st.form_submit_button("📧 Send Verification OTP", type="primary", use_container_width=True)
+                if submit_signup:
+                    if not all([new_username.strip(), new_email.strip(), new_mobile.strip(), new_password, confirm_password]):
+                        st.error("Please fill in all required fields.")
+                    elif len(new_password) < 8:
+                        st.error("Password must be at least 8 characters long.")
+                    elif new_password != confirm_password:
+                        st.error("Passwords do not match. Please re-enter carefully.")
                     else:
                         _reg_err = auth.get_registration_error(
                             new_username.strip(),
@@ -718,7 +711,70 @@ if not st.session_state.logged_in:
                             new_mobile.strip(),
                             new_password,
                         )
-                        st.error(_reg_err or "Registration failed. Please check your details and try again.")
+                        if _reg_err:
+                            st.error(_reg_err)
+                        else:
+                            _otp_code = f"{_secrets.randbelow(900000) + 100000}"
+                            _sent_ok, _sent_msg = auth.send_signup_otp_email(new_email.strip().lower(), _otp_code, new_username.strip())
+                            if _sent_ok:
+                                st.session_state["pending_signup"] = {
+                                    "username": new_username.strip(),
+                                    "email": new_email.strip().lower(),
+                                    "mobile": new_mobile.strip(),
+                                    "password": new_password,
+                                    "otp": _otp_code,
+                                    "expires_at": time.time() + 300,
+                                    "attempts": 0,
+                                }
+                                st.success(_sent_msg)
+                                st.rerun()
+                            else:
+                                st.error(_sent_msg)
+            else:
+                st.info(f"📩 Enter the 6-digit OTP sent to **{_pending_signup['email']}** (valid for 5 minutes).")
+                with st.form("otp_verify_form", clear_on_submit=False):
+                    entered_otp = st.text_input("6-Digit Verification OTP", placeholder="123456", max_chars=6, key="signup_otp_input")
+                    verify_otp_btn = st.form_submit_button("✅ Verify OTP & Create Account", type="primary", use_container_width=True)
+                _oc1, _oc2 = st.columns(2)
+                with _oc1:
+                    if st.button("🔄 Resend OTP", use_container_width=True, key="resend_otp_btn"):
+                        _new_otp = f"{_secrets.randbelow(900000) + 100000}"
+                        _rs_ok, _rs_msg = auth.send_signup_otp_email(_pending_signup["email"], _new_otp, _pending_signup["username"])
+                        if _rs_ok:
+                            _pending_signup["otp"] = _new_otp
+                            _pending_signup["expires_at"] = time.time() + 300
+                            _pending_signup["attempts"] = 0
+                            st.session_state["pending_signup"] = _pending_signup
+                            st.success(_rs_msg)
+                        else:
+                            st.error(_rs_msg)
+                with _oc2:
+                    if st.button("← Edit Details", use_container_width=True, key="cancel_otp_btn"):
+                        st.session_state.pop("pending_signup", None)
+                        st.rerun()
+                if verify_otp_btn:
+                    if time.time() > _pending_signup["expires_at"]:
+                        st.error("OTP has expired. Please click 'Resend OTP' to get a new code.")
+                    elif entered_otp.strip() != _pending_signup["otp"]:
+                        _pending_signup["attempts"] += 1
+                        if _pending_signup["attempts"] >= 5:
+                            st.session_state.pop("pending_signup", None)
+                            st.error("Too many wrong OTP attempts. Please start signup again.")
+                        else:
+                            st.session_state["pending_signup"] = _pending_signup
+                            st.error(f"Incorrect OTP. ({5 - _pending_signup['attempts']} attempts remaining)")
+                    else:
+                        registered = register_user(
+                            _pending_signup["username"],
+                            _pending_signup["email"],
+                            _pending_signup["mobile"],
+                            _pending_signup["password"],
+                        )
+                        st.session_state.pop("pending_signup", None)
+                        if registered:
+                            st.success("🎉 Email verified & account created successfully! Please switch to 'Sign In' tab to log in.")
+                        else:
+                            st.error("Registration failed. Username, email, or mobile might already be registered.")
     st.markdown("<br><hr>", unsafe_allow_html=True)
     f_col1, f_col2, f_col3 = st.columns(3)
     with f_col1:
