@@ -1814,7 +1814,7 @@ def render_live_candlestick_chart():
                 _ext_ticker = _cat_map[_ext_label]
         with _mc3:
             _ext_tf_map = {
-                "R76 (15m)": ("15m", "5d"),
+                "15m": ("15m", "5d"),
                 "1H": ("60m", "1mo"),
                 "1D": ("1d", "3mo"),
                 "1W": ("1wk", "1y"),
@@ -1841,7 +1841,7 @@ body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
 #fsb{position:absolute;top:10px;right:10px;z-index:10;background:#1A2235;color:#94A3B8;border:1px solid rgba(255,255,255,0.1);border-radius:5px;padding:3px 8px;font-size:13px;cursor:pointer;}
 </style></head><body>
 <div id="cw">
-  <div id="lbl">__EXT_LABEL__ · __EXT_TF__</div>
+  <div id="lbl">__EXT_LABEL__ · __EXT_TF__ · <span style="color:#10B981;">● LIVE</span></div>
   <div id="ohlc"></div>
   <div id="pl">-</div>
   <button id="fsb" onclick="var e=document.getElementById('cw');if(!document.fullscreenElement)e.requestFullscreen();else document.exitFullscreen();">&#x26F6;</button>
@@ -1909,7 +1909,7 @@ body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
     <div class="sep"></div>
     <button class="tfb" id="b1m"  onclick="lTF('1m',this)">1m</button>
     <button class="tfb" id="b5m"  onclick="lTF('5m',this)">5m</button>
-    <button class="tfb act" id="b15m" onclick="lTF('15m',this)">R76</button>
+    <button class="tfb act" id="b15m" onclick="lTF('15m',this)">15m</button>
     <button class="tfb" id="b30m" onclick="lTF('30m',this)">30m</button>
     <div class="sep"></div>
     <button class="tfb" id="b1h"  onclick="lTF('1h',this)">1H</button>
@@ -1934,7 +1934,7 @@ body{background:#0A0F1E;font-family:'Inter',sans-serif;overflow:hidden;}
 <script>
 var SYM="__SYMBOL__",cTF="15m",chart,cs,vs,allData=[];
 var TFL={"1m":200,"5m":200,"15m":200,"30m":200,"1h":200,"4h":200,"12h":200,"1d":365,"1w":156,"1M":120};
-var TFN={"1m":"1 Min","5m":"5 Min","15m":"R76","30m":"30 Min","1h":"1 Hour","4h":"4 Hour","12h":"12 Hour","1d":"1 Day","1w":"1 Week","1M":"1 Month"};
+var TFN={"1m":"1 Min","5m":"5 Min","15m":"15 Min","30m":"30 Min","1h":"1 Hour","4h":"4 Hour","12h":"12 Hour","1d":"1 Day","1w":"1 Week","1M":"1 Month"};
 // Default visible candles count for each TF (so 1M shows last 12 months, not 2017-now)
 var SHOW_BARS={"1d":30,"1w":26,"1M":12};
 function initChart(){
@@ -1974,7 +1974,7 @@ function initChart(){
     var w=document.getElementById('cw');
     chart.resize(w.clientWidth,w.clientHeight);
   }).observe(document.getElementById('cw'));
-  document.getElementById('sb').textContent='Live · R76 · __COIN_LABEL__ · Auto 15s';
+  document.getElementById('sb').textContent='● LIVE REAL-TIME · 15 Min · __COIN_LABEL__';
 }
 function fmtIST(t){
   if(!t)return '';
@@ -2010,7 +2010,31 @@ function applyData(raw, label, showBars){
     chart.timeScale().fitContent();
   }
   upPL(allData[allData.length-1]);
-  document.getElementById('sb').textContent='Live · '+label+' · __COIN_LABEL__ · Auto 15s';
+  document.getElementById('sb').textContent='● LIVE REAL-TIME · '+label+' · __COIN_LABEL__';
+}
+var activeWS=null;
+function connectWS(tf){
+  if(activeWS){try{activeWS.close();}catch(e){} activeWS=null;}
+  var url='wss://stream.binance.com:9443/ws/'+SYM.toLowerCase()+'@kline_'+tf;
+  try{
+    activeWS=new WebSocket(url);
+    activeWS.onmessage=function(evt){
+      try{
+        var msg=JSON.parse(evt.data);
+        if(!msg||!msg.k)return;
+        var k=msg.k;
+        var cd={time:Math.floor(k.t/1000),open:parseFloat(k.o),high:parseFloat(k.h),low:parseFloat(k.l),close:parseFloat(k.c)};
+        cs.update(cd);
+        vs.update({time:cd.time,value:parseFloat(k.v),color:cd.close>=cd.open?'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'});
+        upPL(cd);
+      }catch(e){}
+    };
+    activeWS.onerror=function(){
+      try{
+        activeWS=new WebSocket('wss://data-stream.binance.vision/ws/'+SYM.toLowerCase()+'@kline_'+tf);
+      }catch(e){}
+    };
+  }catch(e){}
 }
 function lTF(tf,btn){
   cTF=tf;
@@ -2023,8 +2047,9 @@ function lTF(tf,btn){
     .then(function(raw){
       if(!Array.isArray(raw))throw new Error('bad');
       applyData(raw, TFN[tf]||tf, SHOW_BARS[tf]||0);
+      connectWS(tf);
     })
-    .catch(function(){document.getElementById('sb').textContent='Load error. Retry 15s.';});
+    .catch(function(){document.getElementById('sb').textContent='Reconnecting...';});
 }
 function lRange(rng,btn){
   document.querySelectorAll('.tfb').forEach(function(b){b.classList.remove('act');});
@@ -2038,10 +2063,12 @@ function lRange(rng,btn){
     .then(function(raw){
       if(!Array.isArray(raw))throw new Error('bad');
       applyData(raw, rng, c.bars);
+      connectWS(c.tf);
     })
-    .catch(function(){document.getElementById('sb').textContent='Load error. Retry 15s.';});
+    .catch(function(){document.getElementById('sb').textContent='Reconnecting...';});
 }
 function refr(){
+  if(activeWS&&activeWS.readyState===1)return;
   fetch('https://data-api.binance.vision/api/v3/klines?symbol='+SYM+'&interval='+cTF+'&limit=2')
     .then(function(r){return r.json();})
     .then(function(raw){
@@ -2054,7 +2081,8 @@ function refr(){
     }).catch(function(){});
 }
 initChart();
-setInterval(refr,15000);
+connectWS(cTF);
+setInterval(refr,5000);
 </script>
 </body></html>""".replace("__COIN_LABEL__", _coin_label).replace("__SYMBOL__", symbol).replace("__M15_JSON__", _m15_json)
     components.html(_lwc_html, height=610, scrolling=False)
