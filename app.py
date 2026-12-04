@@ -1400,6 +1400,88 @@ if current_role == "admin":
 free_platform.inject_seo_meta()
 
 # =========================================================
+# MARKET SETTINGS & TARGET CONTROLS (SIDEBAR)
+# =========================================================
+st.sidebar.markdown("<hr>", unsafe_allow_html=True)
+st.sidebar.markdown("<div style='font-size: 0.8rem; font-weight: 700; color: #94A3B8; margin-bottom: 0.5rem; text-transform: uppercase;'>Market Controls</div>", unsafe_allow_html=True)
+market_symbols = get_all_usdt_symbols()
+if not market_symbols:
+    market_symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"]
+if st.session_state.selected_market not in market_symbols:
+    st.session_state.selected_market = market_symbols[0]
+symbol = st.sidebar.selectbox(
+    "Active Asset Pair",
+    market_symbols,
+    index=market_symbols.index(st.session_state.selected_market),
+    key="active_symbol_selector",
+)
+st.session_state.selected_market = symbol
+live_store.set_symbol(symbol)
+coin_name = symbol.replace("USDT", "")
+# Initial seed check
+initial_market_data = get_live_market_data(symbol)
+initial_stats = get_live_24h_stats(symbol)
+if not initial_market_data or not initial_stats:
+    try:
+        if not initial_market_data:
+            initial_market_data = get_market_data(symbol)
+        if not initial_stats:
+            initial_stats = get_24h_stats(symbol)
+        live_store.seed_symbol(symbol, initial_market_data, initial_stats)
+    except Exception:
+        pass
+initial_price = float(initial_market_data[-1]["price"]) if initial_market_data else 0.0
+if st.session_state.get("target_market") != symbol or "target_price" not in st.session_state:
+    st.session_state.target_market = symbol
+    st.session_state.target_price = initial_price
+st.sidebar.number_input(
+    "Target Alert Level ($)",
+    min_value=0.0,
+    format="%.2f",
+    key="target_price",
+)
+if st.sidebar.button("🔄 Instant Manual Refresh", use_container_width=True):
+    st.rerun()
+# =========================================================
+# SIDEBAR LIVE MINI TICKER (STREAMLIT FRAGMENT)
+# =========================================================
+@fragment_decorator
+def render_sidebar_metrics():
+    market_data = get_live_market_data(symbol)
+    stats = get_live_24h_stats(symbol)
+    if not market_data or not stats:
+        st.sidebar.caption("Connecting to real-time feed...")
+        return
+    cur_p = float(market_data[-1]["price"])
+    avg_p = float(calculate_average(market_data))
+    sig = get_signal(cur_p, avg_p)
+    chg = float(stats["price_change_percent"])
+    tgt = float(st.session_state.get("target_price", cur_p))
+    st.sidebar.markdown(f"""
+    <div style="background: #0F172A; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px; margin-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 700; color: #F8FAFC; font-size: 1.1rem;">{coin_name}</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: #F8FAFC;">${cur_p:,.2f}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 6px;">
+            <span style="color: #94A3B8;">24h Delta:</span>
+            <span style="color: {'#10B981' if chg >= 0 else '#EF4444'}; font-weight: 600;">{chg:+.2f}%</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 4px;">
+            <span style="color: #94A3B8;">Signal:</span>
+            <span style="font-weight: 700; color: {'#10B981' if sig == 'BULLISH' else '#EF4444' if sig == 'BEARISH' else '#F59E0B'};">{sig}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 4px;">
+            <span style="color: #94A3B8;">Target Status:</span>
+            <span style="color: {'#10B981' if tgt > 0 and cur_p >= tgt else '#94A3B8'}; font-weight: 600;">
+                {'Target Met' if tgt > 0 and cur_p >= tgt else 'Pending'}
+            </span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+render_sidebar_metrics()
+
+# =========================================================
 # USER WORKSPACE NAVIGATION (TERMINAL vs ACCOUNT & SETTINGS)
 # =========================================================
 st.sidebar.markdown("<hr>", unsafe_allow_html=True)
@@ -1567,87 +1649,6 @@ if user_nav == "⚙️ Account & Settings":
                 st.success("Password updated successfully!")
     st.stop()
 
-# =========================================================
-# MARKET SETTINGS & TARGET CONTROLS (SIDEBAR)
-# =========================================================
-st.sidebar.markdown("<hr>", unsafe_allow_html=True)
-st.sidebar.markdown("<div style='font-size: 0.8rem; font-weight: 700; color: #94A3B8; margin-bottom: 0.5rem; text-transform: uppercase;'>Market Controls</div>", unsafe_allow_html=True)
-market_symbols = get_all_usdt_symbols()
-if not market_symbols:
-    market_symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"]
-if st.session_state.selected_market not in market_symbols:
-    st.session_state.selected_market = market_symbols[0]
-symbol = st.sidebar.selectbox(
-    "Active Asset Pair",
-    market_symbols,
-    index=market_symbols.index(st.session_state.selected_market),
-    key="active_symbol_selector",
-)
-st.session_state.selected_market = symbol
-live_store.set_symbol(symbol)
-coin_name = symbol.replace("USDT", "")
-# Initial seed check
-initial_market_data = get_live_market_data(symbol)
-initial_stats = get_live_24h_stats(symbol)
-if not initial_market_data or not initial_stats:
-    try:
-        if not initial_market_data:
-            initial_market_data = get_market_data(symbol)
-        if not initial_stats:
-            initial_stats = get_24h_stats(symbol)
-        live_store.seed_symbol(symbol, initial_market_data, initial_stats)
-    except Exception:
-        pass
-initial_price = float(initial_market_data[-1]["price"]) if initial_market_data else 0.0
-if st.session_state.get("target_market") != symbol or "target_price" not in st.session_state:
-    st.session_state.target_market = symbol
-    st.session_state.target_price = initial_price
-st.sidebar.number_input(
-    "Target Alert Level ($)",
-    min_value=0.0,
-    format="%.2f",
-    key="target_price",
-)
-if st.sidebar.button("🔄 Instant Manual Refresh", use_container_width=True):
-    st.rerun()
-# =========================================================
-# SIDEBAR LIVE MINI TICKER (STREAMLIT FRAGMENT)
-# =========================================================
-@fragment_decorator
-def render_sidebar_metrics():
-    market_data = get_live_market_data(symbol)
-    stats = get_live_24h_stats(symbol)
-    if not market_data or not stats:
-        st.sidebar.caption("Connecting to real-time feed...")
-        return
-    cur_p = float(market_data[-1]["price"])
-    avg_p = float(calculate_average(market_data))
-    sig = get_signal(cur_p, avg_p)
-    chg = float(stats["price_change_percent"])
-    tgt = float(st.session_state.get("target_price", cur_p))
-    st.sidebar.markdown(f"""
-    <div style="background: #0F172A; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px; margin-top: 10px;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; color: #F8FAFC; font-size: 1.1rem;">{coin_name}</span>
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: #F8FAFC;">${cur_p:,.2f}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 6px;">
-            <span style="color: #94A3B8;">24h Delta:</span>
-            <span style="color: {'#10B981' if chg >= 0 else '#EF4444'}; font-weight: 600;">{chg:+.2f}%</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 4px;">
-            <span style="color: #94A3B8;">Signal:</span>
-            <span style="font-weight: 700; color: {'#10B981' if sig == 'BULLISH' else '#EF4444' if sig == 'BEARISH' else '#F59E0B'};">{sig}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 4px;">
-            <span style="color: #94A3B8;">Target Status:</span>
-            <span style="color: {'#10B981' if tgt > 0 and cur_p >= tgt else '#94A3B8'}; font-weight: 600;">
-                {'Target Met' if tgt > 0 and cur_p >= tgt else 'Pending'}
-            </span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-render_sidebar_metrics()
 # =========================================================
 # MAIN LIVE MARKET DASHBOARD (STREAMLIT FRAGMENT)
 # =========================================================
