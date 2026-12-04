@@ -26,25 +26,18 @@ SITE_URL = "https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/"
 
 PARTNER_BROKERS = [
     {
-        "name": "Zerodha Kite",
-        "badge": "Equity & F&O",
-        "description": "Low-brokerage investing & advanced charting platform for Indian equities and derivatives.",
-        "cta": "Open Free Demat Account",
-        "url": "https://zerodha.com/?ref=YOUR_AFFILIATE_ID",
-    },
-    {
         "name": "Angel One",
         "badge": "Zero Account Opening",
         "description": "Full-featured demat & trading account with smart API, research tools, and mobile terminal.",
-        "cta": "Explore Partner Broker",
-        "url": "https://www.angelone.in/?ref=YOUR_AFFILIATE_ID",
+        "cta": "Open Free Demat Account",
+        "url": "https://angel-one.onelink.me/Wjgr/qk71o91z",
     },
     {
         "name": "Dhan",
         "badge": "TradingView Charts",
         "description": "Lightning-fast options & equity execution with built-in TradingView charting integration.",
         "cta": "Open Free Demat Account",
-        "url": "https://dhan.co/?ref=YOUR_AFFILIATE_ID",
+        "url": "https://join.dhan.co/?invite=KJMRZ74221",
     },
 ]
 
