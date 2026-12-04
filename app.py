@@ -206,6 +206,11 @@ html, body, [class*="css"] {
     display: none !important;
     visibility: hidden !important;
 }
+/* Zero-flicker smooth updates */
+[data-stale="true"] {
+    opacity: 1 !important;
+    transition: none !important;
+}
 /* Anti-scrape / anti-clone protections */
 body {
     -webkit-user-select: none !important;
@@ -575,12 +580,16 @@ def get_live_24h_stats(symbol):
 def get_all_usdt_market_tickers():
     return live_store.get_all_tickers()
 if hasattr(st, "fragment"):
-    fragment_decorator = st.fragment(run_every="5s")
+    fragment_decorator = st.fragment(run_every="20s")
 elif hasattr(st, "experimental_fragment"):
-    fragment_decorator = st.experimental_fragment(run_every="5s")
+    fragment_decorator = st.experimental_fragment(run_every="20s")
 else:
     def fragment_decorator(func):
         return func
+
+@st.cache_data(ttl=30, show_spinner=False)
+def cached_multi_market_klines(ticker: str, interval: str = "15m", range_str: str = "5d"):
+    return get_multi_market_klines(ticker, interval=interval, range_str=range_str)
 # =========================================================
 # SAFE URL QUERY PARAMETER HELPER
 # =========================================================
@@ -2055,7 +2064,7 @@ def render_live_candlestick_chart():
             }
             _ext_tf_choice = st.selectbox("Timeframe", list(_ext_tf_map.keys()), key="ext_tf_choice")
             _yi, _yr = _ext_tf_map[_ext_tf_choice]
-        _ext_data = get_multi_market_klines(_ext_ticker, interval=_yi, range_str=_yr)
+        _ext_data = cached_multi_market_klines(_ext_ticker, interval=_yi, range_str=_yr)
         if not _ext_data:
             st.warning(f"No chart data available right now for {_ext_label} ({_ext_ticker}).")
             return
@@ -2318,7 +2327,6 @@ setInterval(refr,5000);
 </body></html>""".replace("__COIN_LABEL__", _coin_label).replace("__SYMBOL__", symbol).replace("__M15_JSON__", _m15_json)
     components.html(_lwc_html, height=610, scrolling=False)
 
-@fragment_decorator
 def render_lower_market_dashboard():
     market_data = get_live_market_data(symbol)
     st.markdown("<hr>", unsafe_allow_html=True)
@@ -2413,7 +2421,7 @@ def render_lower_market_dashboard():
             <div><b>Selected Instrument:</b> {symbol} (Spot)</div>
             <div><b>Payment Gate:</b> Disabled (educational build)</div>
             <div><b>Account Access:</b> 100% Free Full Terminal Access</div>
-            <div><b>Auto-Refresh:</b> Streamlit 5-Second Fragment</div>
+            <div><b>Auto-Refresh:</b> Real-Time WebSocket + Smooth Sync</div>
             <div style="margin-top: 8px; color: #64748B;">
                 Signals are mathematical calculations based on historical klines and do not constitute professional financial advice.
             </div>

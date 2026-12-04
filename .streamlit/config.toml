@@ -3,6 +3,13 @@ headless = true
 enableCORS = false
 enableXsrfProtection = true
 
+[runner]
+fastReruns = true
+magicEnabled = false
+
+[client]
+toolbarMode = "minimal"
+
 [theme]
 base = "dark"
 primaryColor = "#F59E0B"
