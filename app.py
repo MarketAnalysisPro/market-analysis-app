@@ -633,7 +633,7 @@ if not st.session_state.logged_in:
     col_logo, col_stat = st.columns([2.5, 1])
     with col_logo:
         if os.path.exists(LOGO_PATH):
-            st.image(LOGO_PATH, width=92)
+            st.image(LOGO_PATH, width=145)
         st.markdown("""
         <div style="margin-bottom: 0.5rem;">
             <h1 style="margin: 0; font-size: 2rem;">Market Analysis</h1><div style="color:#F59E0B;font-size:0.85rem;font-weight:700;margin-top:2px;">Powered by RG</div>
@@ -847,7 +847,7 @@ if not st.session_state.logged_in:
 current_user = st.session_state.username
 current_role = st.session_state.role
 if os.path.exists(LOGO_PATH):
-    st.sidebar.image(LOGO_PATH, width=48)
+    st.sidebar.image(LOGO_PATH, width=76)
 st.sidebar.markdown("""
 <div style="padding: 0.25rem 0 0.75rem 0;">
     <div style="font-weight: 700; color: #F8FAFC; font-size: 1.1rem; line-height: 1.2;">Market Analysis</div>
