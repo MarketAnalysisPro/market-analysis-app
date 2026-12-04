@@ -753,7 +753,7 @@ st.sidebar.markdown("""
     <div style="color: #F59E0B; font-size: 0.75rem; font-weight: 700;">Powered by RG</div>
 </div>
 """, unsafe_allow_html=True)
-role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>MEMBER</span>"
+role_badge = f"<span class='badge-bullish' style='font-size: 0.72rem;'>{current_role.upper()}</span>" if current_role == "admin" else "<span class='badge-neutral' style='font-size: 0.72rem;'>USER</span>"
 st.sidebar.markdown(f"""
 <div class="fintech-card" style="padding: 0.85rem 1rem; margin-bottom: 1rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
