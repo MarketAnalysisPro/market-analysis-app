@@ -299,7 +299,7 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
         return default
 
     smtp_email = _cfg("SMTP_EMAIL")
-    smtp_pass = _cfg("SMTP_APP_PASSWORD")
+    smtp_pass = _cfg("SMTP_APP_PASSWORD").replace(" ", "")
     smtp_host = _cfg("SMTP_HOST", "smtp.gmail.com")
     smtp_port = int(_cfg("SMTP_PORT", "587") or "587")
     brevo_key = _cfg("BREVO_API_KEY")
