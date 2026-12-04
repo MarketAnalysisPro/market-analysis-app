@@ -48,6 +48,9 @@ from auth import (
     verify_admin_access,
     get_admin_dashboard_summary,
     get_all_users,
+    activate_user,
+    deactivate_user,
+    delete_user_account,
 )
 from data import get_market_data, get_24h_stats, get_m15_klines, get_multi_market_klines
 from indicators import calculate_average, calculate_indicators
@@ -642,7 +645,7 @@ if not st.session_state.logged_in:
         <div class="fintech-card" style="padding: 1.75rem 2rem;">
             <h3 style="margin-top: 0; margin-bottom: 0.5rem; text-align: center;">Sign in or create an account</h3>
             <p style="color: #94A3B8; text-align: center; font-size: 0.88rem; margin-bottom: 1.5rem;">
-                Use your username and password to open the market terminal, VIP status, payments, and account settings.
+                Use your username and password to open the live market terminal, calculators, journal, and account settings.
             </p>
         </div>
         """, unsafe_allow_html=True)
@@ -654,17 +657,32 @@ if not st.session_state.logged_in:
                 login_pass = st.text_input("Password", type="password", placeholder="••••••••", key="login_password")
                 submit_login = st.form_submit_button("Sign In to Terminal", type="primary", use_container_width=True)
             if submit_login:
-                user_clean = login_user.strip()
-                auth.load_users_from_database()
-                auth_res = authenticate_user(user_clean, login_pass)
-                if auth_res.get("logged_in"):
-                    st.session_state.logged_in = True
-                    st.session_state.username = auth_res["username"]
-                    st.session_state.role = auth_res["role"]
-                    st.success("Authentication successful! Loading terminal...")
-                    st.rerun()
+                _lock_until = st.session_state.get("login_locked_until", 0)
+                if time.time() < _lock_until:
+                    _wait_s = int(_lock_until - time.time()) + 1
+                    st.error(f"Too many failed login attempts. Please wait {_wait_s} seconds before retrying.")
                 else:
-                    st.error("Invalid username or password. Please verify your credentials or check if your account is active.")
+                    user_clean = login_user.strip()
+                    auth.load_users_from_database()
+                    auth_res = authenticate_user(user_clean, login_pass)
+                    if auth_res.get("logged_in"):
+                        st.session_state["login_fail_count"] = 0
+                        st.session_state["login_locked_until"] = 0
+                        st.session_state.logged_in = True
+                        st.session_state.username = auth_res["username"]
+                        st.session_state.role = auth_res["role"]
+                        st.success("Authentication successful! Loading terminal...")
+                        st.rerun()
+                    else:
+                        _fails = int(st.session_state.get("login_fail_count", 0)) + 1
+                        st.session_state["login_fail_count"] = _fails
+                        if _fails >= 5:
+                            st.session_state["login_locked_until"] = time.time() + 60
+                            st.session_state["login_fail_count"] = 0
+                            log_security_event(user_clean or None, "LOGIN_RATE_LIMITED", "Locked 60s after 5 failed login attempts.")
+                            st.error("Too many failed attempts. Login temporarily locked for 60 seconds for security.")
+                        else:
+                            st.error(f"Invalid username or password. ({5 - _fails} attempts remaining before temporary lock)")
         with signup_tab:
             st.markdown("<br>", unsafe_allow_html=True)
             with st.form("signup_form", clear_on_submit=False):
@@ -837,8 +855,7 @@ if current_role == "admin":
         st.markdown("<br>", unsafe_allow_html=True)
         chart_c1, chart_c2 = st.columns(2)
         with chart_c1:
-            st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
-            st.caption("User Account Distribution")
+            st.markdown("**User Account Distribution**")
             fig_users = px.pie(
                 names=["Active Users", "Inactive Users"],
                 values=[active_users, inactive_users],
@@ -852,11 +869,9 @@ if current_role == "admin":
                 font=dict(color="#94A3B8"),
             )
             st.plotly_chart(fig_users, use_container_width=True)
-            st.markdown("</div>", unsafe_allow_html=True)
 
         with chart_c2:
-            st.markdown("<div class='fintech-card'>", unsafe_allow_html=True)
-            st.caption("Top Platform Activity Breakdown")
+            st.markdown("**Top Platform Activity Breakdown**")
             recent_acts = get_activity_logs(limit=200) or []
             if recent_acts:
                 act_df = pd.DataFrame(recent_acts)
@@ -883,7 +898,6 @@ if current_role == "admin":
                     st.info("No activity action breakdown available.")
             else:
                 st.info("No activity events recorded yet.")
-            st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown("<hr>", unsafe_allow_html=True)
         st.subheader("🕒 Recent Platform Activity Feed")
@@ -936,6 +950,35 @@ if current_role == "admin":
                     mime="text/csv",
                     use_container_width=True
                 )
+            st.markdown("<hr>", unsafe_allow_html=True)
+            st.subheader("🛠️ Manage or Remove User")
+            _non_admin_users = [u["username"] for u in users if str(u.get("role", "")).lower() != "admin"]
+            if _non_admin_users:
+                _target_u = st.selectbox("Select User Account", _non_admin_users, key="admin_manage_user_select")
+                _act_c1, _act_c2, _act_c3 = st.columns(3)
+                with _act_c1:
+                    if st.button("✅ Activate User", use_container_width=True, key="admin_act_user_btn"):
+                        if activate_user(_target_u):
+                            st.success(f"User '{_target_u}' activated.")
+                            time.sleep(0.6)
+                            st.rerun()
+                with _act_c2:
+                    if st.button("⏸️ Deactivate User", use_container_width=True, key="admin_deact_user_btn"):
+                        if deactivate_user(_target_u):
+                            st.warning(f"User '{_target_u}' deactivated.")
+                            time.sleep(0.6)
+                            st.rerun()
+                with _act_c3:
+                    if st.button("🗑️ Delete / Remove User", type="primary", use_container_width=True, key="admin_del_user_btn"):
+                        _del_ok, _del_msg = delete_user_account(current_user, _target_u)
+                        if _del_ok:
+                            st.success(_del_msg)
+                            time.sleep(0.6)
+                            st.rerun()
+                        else:
+                            st.error(_del_msg)
+            else:
+                st.info("No non-admin users to manage or delete.")
         else:
             st.info("No registered users found in SQLite database.")
         st.stop()
@@ -974,7 +1017,7 @@ if current_role == "admin":
         st.markdown("""
         <div class="fintech-hero-card">
             <h1 style="margin: 0; font-size: 1.85rem;">📋 Audit & Activity Logs</h1>
-            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Comprehensive audit trail of user actions, payments, and administrative events.</p>
+            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Comprehensive audit trail of user actions, security events, and administrative updates.</p>
         </div>
         """, unsafe_allow_html=True)
         filter_col1, filter_col2, filter_col3 = st.columns([1.5, 1, 1])
@@ -1097,10 +1140,8 @@ if current_role == "admin":
                 n1, n2 = st.columns(2)
                 with n1:
                     notify_login = st.checkbox("Log-in Notifications", cfg.get("notification_login", "true") == "true")
-                    notify_registration = st.checkbox("Registration Notifications", cfg.get("notification_registration", "true") == "true")
                 with n2:
-                    notify_payment = st.checkbox("Payment Notifications", cfg.get("notification_payment", "true") == "true")
-                    notify_withdrawal = st.checkbox("Withdrawal Notifications", cfg.get("notification_withdrawal", "true") == "true")
+                    notify_registration = st.checkbox("Registration Notifications", cfg.get("notification_registration", "true") == "true")
                 submitted = st.form_submit_button("💾 Save Configuration Changes", type="primary", use_container_width=True)
                 if submitted:
                     if not app_name.strip():
@@ -1119,8 +1160,6 @@ if current_role == "admin":
                             "refresh_interval": str(refresh),
                             "notification_login": str(notify_login).lower(),
                             "notification_registration": str(notify_registration).lower(),
-                            "notification_payment": str(notify_payment).lower(),
-                            "notification_withdrawal": str(notify_withdrawal).lower(),
                         }
                         save_app_configurations(values, current_user)
                         log_activity(current_user, "APP_CONFIGURATION_UPDATED", "Updated system configurations.")
@@ -1148,7 +1187,9 @@ if current_role == "admin":
         </div>
         """, unsafe_allow_html=True)
         try:
-            summary = get_data_access_summary()
+            _raw_summary = get_data_access_summary()
+            _hidden_ds = {"Payments", "Withdrawals", "Subscription Plans", "Ledger", "Payment Attempts"}
+            summary = {k: v for k, v in _raw_summary.items() if k not in _hidden_ds}
             metric_cols = st.columns(4)
             for index, (label, count) in enumerate(summary.items()):
                 metric_cols[index % 4].metric(label, f"{count:,}")
@@ -1163,7 +1204,7 @@ if current_role == "admin":
             with f3:
                 row_limit = st.selectbox("Rows to display", [100, 250, 500, 1000], index=1, key="data_access_limit")
             date_start = date_end = None
-            if dataset in ["Payments", "Withdrawals", "Payment Attempts", "Activity Logs", "Security Logs"]:
+            if dataset in ["Activity Logs", "Security Logs"]:
                 d1, d2 = st.columns(2)
                 with d1:
                     date_start = st.date_input("From date", value=None, key="da_start_date")
@@ -1770,18 +1811,70 @@ def render_live_candlestick_chart():
     with _mc1:
         _mkt_cat = st.selectbox(
             "Market / Exchange",
-            ["Crypto (Spot)", "Forex & Commodities", "Indian Market (NSE / BSE)", "US Stocks & Indices", "Custom Ticker"],
+            [
+                "Crypto (Spot)",
+                "Global Indices (World)",
+                "Forex (All Major & INR)",
+                "Commodities (Metals, Energy & Agri)",
+                "Indian Market (NSE / BSE)",
+                "US Stocks & ETFs",
+                "European & UK Stocks",
+                "Asian & Global Stocks",
+                "Bonds & Futures",
+                "Custom Ticker",
+            ],
             key="multi_mkt_cat",
         )
     _PRESETS = {
-        "Forex & Commodities": {
-            "Gold (XAU/USD)": "GC=F",
-            "Silver (XAG/USD)": "SI=F",
-            "Crude Oil (WTI)": "CL=F",
+        "Global Indices (World)": {
+            "S&P 500 (USA)": "^GSPC",
+            "NASDAQ 100 (USA)": "^NDX",
+            "Dow Jones 30 (USA)": "^DJI",
+            "Russell 2000 (USA)": "^RUT",
+            "NIFTY 50 (India)": "^NSEI",
+            "BANK NIFTY (India)": "^NSEBANK",
+            "SENSEX (India)": "^BSESN",
+            "FTSE 100 (UK)": "^FTSE",
+            "DAX 40 (Germany)": "^GDAXI",
+            "CAC 40 (France)": "^FCHI",
+            "Nikkei 225 (Japan)": "^N225",
+            "Hang Seng (Hong Kong)": "^HSI",
+            "Shanghai Composite (China)": "000001.SS",
+            "KOSPI (South Korea)": "^KS11",
+            "ASX 200 (Australia)": "^AXJO",
+            "TSX Composite (Canada)": "^GSPTSE",
+            "Bovespa (Brazil)": "^BVSP",
+            "US Dollar Index (DXY)": "DX-Y.NYB",
+            "CBOE Volatility (VIX)": "^VIX",
+        },
+        "Forex (All Major & INR)": {
             "EUR / USD": "EURUSD=X",
             "GBP / USD": "GBPUSD=X",
-            "USD / INR": "USDINR=X",
             "USD / JPY": "USDJPY=X",
+            "USD / CHF": "USDCHF=X",
+            "AUD / USD": "AUDUSD=X",
+            "USD / CAD": "USDCAD=X",
+            "NZD / USD": "NZDUSD=X",
+            "EUR / GBP": "EURGBP=X",
+            "EUR / JPY": "EURJPY=X",
+            "GBP / JPY": "GBPJPY=X",
+            "USD / INR": "USDINR=X",
+            "EUR / INR": "EURINR=X",
+            "GBP / INR": "GBPINR=X",
+            "AED / INR": "AEDINR=X",
+        },
+        "Commodities (Metals, Energy & Agri)": {
+            "Gold (XAU/USD)": "GC=F",
+            "Silver (XAG/USD)": "SI=F",
+            "Platinum": "PL=F",
+            "Palladium": "PA=F",
+            "Copper": "HG=F",
+            "Crude Oil (WTI)": "CL=F",
+            "Brent Crude Oil": "BZ=F",
+            "Natural Gas": "NG=F",
+            "Wheat": "ZW=F",
+            "Corn": "ZC=F",
+            "Coffee": "KC=F",
         },
         "Indian Market (NSE / BSE)": {
             "NIFTY 50": "^NSEI",
@@ -1790,17 +1883,55 @@ def render_live_candlestick_chart():
             "RELIANCE (NSE)": "RELIANCE.NS",
             "TCS (NSE)": "TCS.NS",
             "HDFC BANK (NSE)": "HDFCBANK.NS",
+            "ICICI BANK (NSE)": "ICICIBANK.NS",
             "INFOSYS (NSE)": "INFY.NS",
             "SBI (NSE)": "SBIN.NS",
+            "BHARTI AIRTEL (NSE)": "BHARTIARTL.NS",
+            "ITC (NSE)": "ITC.NS",
+            "L&T (NSE)": "LT.NS",
+            "TATA MOTORS (NSE)": "TATAMOTORS.NS",
+            "TATA STEEL (NSE)": "TATASTEEL.NS",
+            "ADANI ENT (NSE)": "ADANIENT.NS",
+            "BAJAJ FINANCE (NSE)": "BAJFINANCE.NS",
         },
-        "US Stocks & Indices": {
-            "S&P 500": "^GSPC",
-            "NASDAQ": "^IXIC",
+        "US Stocks & ETFs": {
             "Apple (AAPL)": "AAPL",
-            "Tesla (TSLA)": "TSLA",
-            "NVIDIA (NVDA)": "NVDA",
             "Microsoft (MSFT)": "MSFT",
+            "NVIDIA (NVDA)": "NVDA",
+            "Tesla (TSLA)": "TSLA",
             "Amazon (AMZN)": "AMZN",
+            "Alphabet / Google (GOOGL)": "GOOGL",
+            "Meta (META)": "META",
+            "Netflix (NFLX)": "NFLX",
+            "AMD (AMD)": "AMD",
+            "S&P 500 ETF (SPY)": "SPY",
+            "NASDAQ 100 ETF (QQQ)": "QQQ",
+        },
+        "European & UK Stocks": {
+            "ASML Holding": "ASML",
+            "LVMH (Paris)": "MC.PA",
+            "SAP SE (Germany)": "SAP.DE",
+            "Siemens (Germany)": "SIE.DE",
+            "Shell (London)": "SHEL.L",
+            "HSBC (London)": "HSBA.L",
+            "AstraZeneca (London)": "AZN.L",
+            "BP (London)": "BP.L",
+        },
+        "Asian & Global Stocks": {
+            "Toyota Motor (Tokyo)": "7203.T",
+            "Sony Group (Tokyo)": "6758.T",
+            "Samsung Electronics (Korea)": "005930.KS",
+            "TSMC (Taiwan/US)": "TSM",
+            "Alibaba (BABA)": "BABA",
+            "Tencent (HK)": "0700.HK",
+        },
+        "Bonds & Futures": {
+            "US 10Y Treasury Yield": "^TNX",
+            "US 30Y Treasury Yield": "^TYX",
+            "US 5Y Treasury Yield": "^FVX",
+            "S&P 500 E-Mini Futures": "ES=F",
+            "NASDAQ 100 Futures": "NQ=F",
+            "Dow Jones Futures": "YM=F",
         },
     }
     if _mkt_cat != "Crypto (Spot)":
@@ -1814,11 +1945,13 @@ def render_live_candlestick_chart():
                 _ext_ticker = _cat_map[_ext_label]
         with _mc3:
             _ext_tf_map = {
+                "1m": ("1m", "1d"),
+                "5m": ("5m", "5d"),
                 "15m": ("15m", "5d"),
                 "1H": ("60m", "1mo"),
-                "1D": ("1d", "3mo"),
-                "1W": ("1wk", "1y"),
-                "1M": ("1mo", "2y"),
+                "1D": ("1d", "6mo"),
+                "1W": ("1wk", "2y"),
+                "1M": ("1mo", "5y"),
                 "1Y": ("1d", "1y"),
                 "ALL": ("1mo", "max"),
             }

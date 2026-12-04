@@ -891,6 +891,40 @@ def verify_admin_access(username):
             WHERE username = ?
         """, (username,)).fetchone()
     return bool(row and row["role"] == "admin" and row["active"] == 1)
+def delete_user_account(admin_username: str, target_username: str) -> tuple:
+    """Permanently delete a non-admin user account and its sessions/logs."""
+    if not verify_admin_access(admin_username):
+        return False, "Unauthorized: Admin access required."
+    target = str(target_username or "").strip()
+    if not target:
+        return False, "Please select a valid user."
+    if target.lower() == str(admin_username or "").strip().lower():
+        return False, "Admin account cannot be deleted."
+    load_users_from_database()
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT username, role FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))",
+            (target,),
+        ).fetchone()
+        if not row:
+            return False, "User not found."
+        if str(row["role"] or "").lower() == "admin":
+            return False, "Admin accounts cannot be deleted."
+        canonical = row["username"]
+        for tbl in ("user_sessions", "activity_logs", "security_logs"):
+            try:
+                connection.execute(f"DELETE FROM {tbl} WHERE username = ?", (canonical,))
+            except Exception:
+                pass
+        connection.execute("DELETE FROM users WHERE username = ?", (canonical,))
+        connection.commit()
+    USER_DATA.pop(canonical, None)
+    USERS.pop(canonical, None)
+    record_user_activity(admin_username, "ADMIN_USER_DELETED", f"Deleted user account '{canonical}'.")
+    record_security_event(admin_username, "ADMIN_USER_DELETED", f"Removed user '{canonical}' from database.")
+    return True, f"User '{canonical}' permanently deleted."
+
+
 def get_all_users(admin_username):
     """Return all registered users with subscription lifecycle for admin review."""
     if not verify_admin_access(admin_username):
