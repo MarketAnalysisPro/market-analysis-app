@@ -364,10 +364,18 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
             server.send_message(msg)
         return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
     except OSError as net_err:
+        # Fallback to SSL port 465 if STARTTLS port 587 is closed by cloud host
+        try:
+            with smtplib.SMTP_SSL(smtp_host, 465, timeout=10) as ssl_server:
+                ssl_server.login(smtp_email, smtp_pass)
+                ssl_server.send_message(msg)
+            return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
+        except Exception:
+            pass
         return False, (
             f"SMTP connection blocked/timed out ({net_err}). "
-            "Note: Render Free Tier blocks outbound SMTP ports (587/465). "
-            "Add a free BREVO_API_KEY or RESEND_API_KEY in Render Environment Variables to send OTP over HTTPS!"
+            "Cloud servers often block SMTP ports (587/465). "
+            "Add a free BREVO_API_KEY or RESEND_API_KEY in Streamlit Secrets to send OTP reliably over HTTPS!"
         )
     except Exception as err:
         return False, f"Failed to send OTP email: {err}"
