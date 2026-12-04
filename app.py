@@ -123,6 +123,54 @@ def _install_activity_tracking():
 _install_activity_tracking()
 
 @st.cache_resource(show_spinner=False)
+def _sync_admin_once(admin_user: str, admin_pass: str, admin_email: str, admin_mobile: str):
+    """Sync admin account to SQLite once per unique Secrets configuration."""
+    password_hash = auth.hash_password(admin_pass)
+    try:
+        database.initialize_database()
+        with database.get_connection() as connection:
+            existing = connection.execute(
+                "SELECT username FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))",
+                (admin_user,),
+            ).fetchone()
+            if existing:
+                try:
+                    connection.execute(
+                        """
+                        UPDATE users
+                        SET email = ?, mobile = ?, password = ?, role = 'admin', active = 1, subscription = 1,
+                            subscription_plan = 'Admin Unlimited'
+                        WHERE username = ?
+                        """,
+                        (admin_email, admin_mobile, password_hash, existing["username"]),
+                    )
+                except Exception:
+                    connection.execute(
+                        """
+                        UPDATE users
+                        SET password = ?, role = 'admin', active = 1, subscription = 1,
+                            subscription_plan = 'Admin Unlimited'
+                        WHERE username = ?
+                        """,
+                        (password_hash, existing["username"]),
+                    )
+            else:
+                connection.execute(
+                    """
+                    INSERT INTO users (
+                        username, email, mobile, password, role,
+                        subscription, active, subscription_plan
+                    )
+                    VALUES (?, ?, ?, ?, 'admin', 1, 1, 'Admin Unlimited')
+                    """,
+                    (admin_user, admin_email, admin_mobile, password_hash),
+                )
+            connection.commit()
+        auth.load_users_from_database()
+    except Exception as bootstrap_err:
+        print(f"[AdminBootstrap] Failed to provision admin: {bootstrap_err}")
+
+
 def _bootstrap_admin_from_secrets():
     """Provision or sync the admin account from Streamlit Secrets or environment variables."""
     def _read_setting(key, default=""):
@@ -140,40 +188,7 @@ def _bootstrap_admin_from_secrets():
 
     admin_email = _read_setting("ADMIN_EMAIL", f"{admin_user}@admin.local").lower()
     admin_mobile = _read_setting("ADMIN_MOBILE", "9999999999")
-    password_hash = auth.hash_password(admin_pass)
-
-    try:
-        database.initialize_database()
-        with database.get_connection() as connection:
-            existing = connection.execute(
-                "SELECT username FROM users WHERE username = ?",
-                (admin_user,),
-            ).fetchone()
-            if existing:
-                connection.execute(
-                    """
-                    UPDATE users
-                    SET email = ?, mobile = ?, password = ?, role = 'admin', active = 1, subscription = 1,
-                        subscription_plan = 'Admin Unlimited'
-                    WHERE username = ?
-                    """,
-                    (admin_email, admin_mobile, password_hash, admin_user),
-                )
-            else:
-                connection.execute(
-                    """
-                    INSERT INTO users (
-                        username, email, mobile, password, role,
-                        subscription, active, subscription_plan
-                    )
-                    VALUES (?, ?, ?, ?, 'admin', 1, 1, 'Admin Unlimited')
-                    """,
-                    (admin_user, admin_email, admin_mobile, password_hash),
-                )
-            connection.commit()
-        auth.load_users_from_database()
-    except Exception as bootstrap_err:
-        print(f"[AdminBootstrap] Failed to provision admin: {bootstrap_err}")
+    _sync_admin_once(admin_user, admin_pass, admin_email, admin_mobile)
 
 _bootstrap_admin_from_secrets()
 # =========================================================
@@ -203,7 +218,7 @@ html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"], [class*="viewerBadge"], .stDeployButton {
+#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"], [data-testid="manage-app-button"], [class*="viewerBadge"], [class*="profileContainer"], a[href*="share.streamlit.io"], .stDeployButton {
     display: none !important;
     visibility: hidden !important;
 }
