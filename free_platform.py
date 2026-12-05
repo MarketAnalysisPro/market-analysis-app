@@ -42,7 +42,7 @@ PARTNER_BROKERS = [
 ]
 
 COMMUNITY_LINKS = {
-    "telegram_url": "https://t.me/YOUR_TELEGRAM_CHANNEL",
+    "telegram_url": "https://t.me/Market_Analysis_1",
     "whatsapp_url": "https://whatsapp.com/channel/YOUR_WHATSAPP_CHANNEL",
 }
 
