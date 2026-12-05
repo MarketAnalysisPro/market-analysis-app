@@ -43,7 +43,7 @@ PARTNER_BROKERS = [
 
 COMMUNITY_LINKS = {
     "telegram_url": "https://t.me/Market_Analysis_1",
-    "whatsapp_url": "https://whatsapp.com/channel/YOUR_WHATSAPP_CHANNEL",
+    "whatsapp_url": "https://whatsapp.com/channel/0029VbEW1fm9WtC0TTzk2S20",
 }
 
 MARKET_SESSIONS = [
