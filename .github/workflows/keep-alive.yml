@@ -2,8 +2,8 @@ name: Keep Streamlit App Awake
 
 on:
   schedule:
-    # Run every hour with a real headless browser so Streamlit Cloud registers active WebSocket traffic
-    - cron: "0 * * * *"
+    # Run every 20 minutes with a real headless browser so Streamlit Cloud stays active and never hits idle sleep
+    - cron: "*/20 * * * *"
   workflow_dispatch:
   push:
     paths:
