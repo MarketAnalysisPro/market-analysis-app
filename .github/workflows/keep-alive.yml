@@ -1,0 +1,15 @@
+name: Keep Streamlit App Awake
+
+on:
+  schedule:
+    # Ping every 30 minutes so Streamlit Cloud never puts the app to sleep (Zzzz)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake / Ping Streamlit App
+        run: |
+          curl -fsS --max-time 30 "https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/_stcore/health" || true
