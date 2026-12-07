@@ -3,74 +3,295 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Market Analysis | Powered by RG — Live Global Charts &amp; Trading Tools</title>
-  <meta name="description" content="100% free real-time global market charts (Crypto, Forex, Gold, Indian NSE/BSE, US Stocks), RSI/MACD/EMA indicators, Position Size &amp; SIP Calculators, Trade Journal, and Technical Analysis guides." />
-  <meta name="keywords" content="Market Analysis, Powered by RG, Live Crypto Charts, NIFTY 50, Forex, Gold XAUUSD, Position Size Calculator, Pivot Point Calculator, Technical Analysis, RSI, MACD" />
+  <title>Market Analysis | Powered by RG — Live Stock, Nifty, BankNifty &amp; Global Charts</title>
+  <meta name="description" content="Market Analysis — Educational Technical Charting &amp; Market Data Analytics Software powered by RG. Track NIFTY 50, BANK NIFTY, Indian stocks, Crypto, Forex, and Commodities with interactive indicators." />
+  <meta name="keywords" content="Market Analysis, NIFTY 50, BANK NIFTY, Stock Market Terminal, Technical Analysis, Indian Stocks, Trading Charts, RG Market Analysis" />
   <meta name="author" content="Rajput Gauravsingh" />
   <link rel="canonical" href="https://marketanalysispro.github.io/market-analysis-app/" />
 
-  <!-- OpenGraph / Social SEO -->
-  <meta property="og:title" content="Market Analysis | Powered by RG" />
-  <meta property="og:description" content="100% free real-time global charts, technical indicators, trading calculators, trade journal, and market timings." />
+  <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://marketanalysispro.github.io/market-analysis-app/" />
-
-  <!-- GOOGLE SEARCH CONSOLE VERIFICATION: Paste your <meta name="google-site-verification" ...> tag below -->
+  <meta property="og:title" content="Market Analysis | Powered by RG" />
+  <meta property="og:description" content="Educational Technical Charting &amp; Market Data Analytics Software for Indian &amp; Global Markets." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Market Analysis | Powered by RG" />
+  <meta name="twitter:description" content="Live Technical Charting, NIFTY/BANKNIFTY Analytics, Screeners &amp; Multi-Asset Market Terminal." />
+  <meta name="theme-color" content="#070b14" />
 
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-alt: #131c31;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --gold-hover: #fbbf24;
+      --emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     html, body {
-      width: 100%;
-      height: 100%;
-      background-color: #080C14;
-      color: #E2E8F0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-    }
-    iframe#app-frame {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: calc(100vh + 46px);
-      border: none;
-      z-index: 2;
-      background: #080C14;
-    }
-    .seo-fallback {
-      position: relative;
-      z-index: 1;
-      max-width: 820px;
-      margin: 40px auto;
-      padding: 24px;
+      min-height: 100%;
+      background: radial-gradient(circle at top center, #111c33 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
       line-height: 1.6;
-      color: #94A3B8;
+      -webkit-font-smoothing: antialiased;
     }
-    .seo-fallback h1 { color: #F8FAFC; margin-bottom: 10px; }
-    .seo-fallback a { color: #F59E0B; font-weight: 700; }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--gold);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .hero {
+      margin-top: 36px;
+      padding: 36px 28px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(19, 28, 49, 0.9));
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 4.5vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+
+    .hero p {
+      max-width: 660px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .cta-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 28px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), #d97706);
+      color: #070b14;
+      font-weight: 800;
+      font-size: 1.02rem;
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .cta-note {
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+
+    .card {
+      padding: 20px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .footer strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 18px 14px 36px;
+      }
+
+      .hero {
+        margin-top: 22px;
+        padding: 26px 18px;
+      }
+
+      .btn-primary {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
-  <iframe
-    id="app-frame"
-    src="https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/?embed=true&embed_options=dark_theme"
-    title="Market Analysis | Powered by RG"
-    allow="clipboard-read; clipboard-write; fullscreen"
-    loading="eager">
-  </iframe>
+  <main class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Market Analysis</span>
+        <span class="brand-sub">Powered by RG</span>
+      </div>
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span>Live Market Terminal</span>
+      </div>
+    </header>
 
-  <main class="seo-fallback">
-    <h1>Market Analysis — Powered by RG</h1>
-    <p>
-      100% free real-time global market charting and educational analytics platform operated by Rajput Gauravsingh.
-      Explore live candlestick charts across Crypto, Global Indices (S&amp;P 500, NIFTY 50, BANK NIFTY, SENSEX, NASDAQ),
-      Forex, Gold, Commodities, and Stocks alongside Position Size, Pivot Point, Fibonacci, and SIP Calculators,
-      a browser-based Trade Journal, and Technical Analysis guides (RSI, MACD, EMA/SMA, Support &amp; Resistance).
-    </p>
-    <p>
-      For educational and analytical purposes only. Not financial or investment advice.
-      <a href="https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/">Open Direct Terminal</a>
-    </p>
+    <section class="hero">
+      <span class="hero-badge">Educational Technical Charting &amp; Market Data Analytics</span>
+      <h1>Real-Time Market Terminal for Indian &amp; Global Assets</h1>
+      <p>
+        Analyze NIFTY 50, BANK NIFTY, NSE/BSE stocks, Crypto, Forex, and Commodities with interactive
+        candlestick charts, technical indicators, multi-timeframe insights, and market screeners.
+      </p>
+      <div class="cta-group">
+        <a class="btn-primary" href="https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/">
+          &#128640; Open Live Market Terminal
+        </a>
+      </div>
+      <p class="cta-note">Optimized for both mobile and desktop full-screen experience.</p>
+    </section>
+
+    <section class="grid" aria-label="Platform Features">
+      <article class="card">
+        <h2>Interactive Charting</h2>
+        <p>Track price action with RSI, MACD, Moving Averages, Bollinger Bands, and volume profiles.</p>
+      </article>
+      <article class="card">
+        <h2>India &amp; Global Coverage</h2>
+        <p>Follow NIFTY, BANKNIFTY, Sensex, US Equities, Crypto pairs, Forex, and Commodities in one place.</p>
+      </article>
+      <article class="card">
+        <h2>Screeners &amp; Signals</h2>
+        <p>Scan trending stocks, momentum setups, and key support/resistance levels quickly.</p>
+      </article>
+      <article class="card">
+        <h2>Secure Account Access</h2>
+        <p>Fast sign-in, OTP verification, and saved preferences across your sessions.</p>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <div><strong>Market Analysis | Powered by RG</strong> &mdash; Owner: Rajput Gauravsingh</div>
+      <div>Support &amp; Contact: <a href="mailto:gauravrajput40167@gmail.com">gauravrajput40167@gmail.com</a></div>
+      <div>Educational &amp; analytical software only. Not SEBI-registered investment advice.</div>
+    </footer>
   </main>
 </body>
 </html>
