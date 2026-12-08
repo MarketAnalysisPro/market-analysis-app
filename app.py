@@ -1139,31 +1139,48 @@ if current_role == "admin":
 
             st.markdown("<hr>", unsafe_allow_html=True)
             st.subheader("🛠️ Manage or Remove User")
-            _non_admin_users = [u["username"] for u in users if str(u.get("role", "")).lower() != "admin"]
-            if _non_admin_users:
-                _target_u = st.selectbox("Select User Account", _non_admin_users, key="admin_manage_user_select")
-                _act_c1, _act_c2, _act_c3 = st.columns(3)
-                with _act_c1:
-                    if st.button("✅ Activate User", use_container_width=True, key="admin_act_user_btn"):
-                        if activate_user(_target_u):
-                            st.success(f"User '{_target_u}' activated.")
-                            time.sleep(0.6)
-                            st.rerun()
-                with _act_c2:
-                    if st.button("⏸️ Deactivate User", use_container_width=True, key="admin_deact_user_btn"):
-                        if deactivate_user(_target_u):
-                            st.warning(f"User '{_target_u}' deactivated.")
-                            time.sleep(0.6)
-                            st.rerun()
-                with _act_c3:
-                    if st.button("🗑️ Delete / Remove User", type="primary", use_container_width=True, key="admin_del_user_btn"):
-                        _del_ok, _del_msg = delete_user_account(current_user, _target_u)
-                        if _del_ok:
-                            st.success(_del_msg)
-                            time.sleep(0.6)
-                            st.rerun()
-                        else:
-                            st.error(_del_msg)
+            _non_admin_records = [u for u in users if str(u.get("role", "")).lower() != "admin"]
+            if _non_admin_records:
+                st.caption(f"Total Non-Admin Users: {len(_non_admin_records)} (Scrollable List)")
+                with st.container(height=360, border=True):
+                    for _u_row in _non_admin_records:
+                        _uname = _u_row["username"]
+                        _u_email = _u_row.get("email") or "-"
+                        _u_mob = _u_row.get("mobile") or "-"
+                        _u_cntry = _u_row.get("country") or "Unknown"
+                        _u_active = bool(_u_row.get("active", 1))
+                        _status_badge = "<span style='color:#10B981;font-weight:700;'>● Active</span>" if _u_active else "<span style='color:#EF4444;font-weight:700;'>● Inactive</span>"
+                        _rc_info, _rc_act, _rc_deact, _rc_del = st.columns([3.2, 1.0, 1.1, 1.0])
+                        with _rc_info:
+                            st.markdown(
+                                f"<div style='padding:4px 0;'>"
+                                f"<b style='color:#F8FAFC;font-size:0.95rem;'>{_uname}</b> &nbsp; {_status_badge}<br>"
+                                f"<span style='color:#94A3B8;font-size:0.78rem;'>{_u_email} · {_u_mob} · {_u_cntry}</span>"
+                                f"</div>",
+                                unsafe_allow_html=True,
+                            )
+                        with _rc_act:
+                            if st.button("✅ Activate", use_container_width=True, key=f"act_{_uname}"):
+                                if activate_user(_uname):
+                                    st.success(f"'{_uname}' activated.")
+                                    time.sleep(0.4)
+                                    st.rerun()
+                        with _rc_deact:
+                            if st.button("⏸️ Deactivate", use_container_width=True, key=f"deact_{_uname}"):
+                                if deactivate_user(_uname):
+                                    st.warning(f"'{_uname}' deactivated.")
+                                    time.sleep(0.4)
+                                    st.rerun()
+                        with _rc_del:
+                            if st.button("🗑️ Delete", type="primary", use_container_width=True, key=f"del_{_uname}"):
+                                _del_ok, _del_msg = delete_user_account(current_user, _uname)
+                                if _del_ok:
+                                    st.success(_del_msg)
+                                    time.sleep(0.4)
+                                    st.rerun()
+                                else:
+                                    st.error(_del_msg)
+                        st.markdown("<hr style='margin:6px 0;opacity:0.15;'>", unsafe_allow_html=True)
             else:
                 st.info("No non-admin users to manage or delete.")
         else:
