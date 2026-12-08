@@ -11,4 +11,4 @@ jobs:
     steps:
       - name: Ping Railway Health Endpoint
         run: |
-          curl -fsS --max-time 30 "https://market-analysis-app-production-e64074fd.up.railway.app/_stcore/health" || true
+          curl -fsS --max-time 30 "https://marketanalysispro.up.railway.app/_stcore/health" || true
