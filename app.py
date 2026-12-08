@@ -1629,13 +1629,241 @@ st.sidebar.number_input(
 )
 if st.sidebar.button("🔄 Instant Manual Refresh", use_container_width=True):
     st.rerun()
+MULTI_MARKET_PRESETS = {
+    "Global Indices (World)": {
+        "S&P 500 (USA)": "^GSPC",
+        "NASDAQ 100 (USA)": "^NDX",
+        "Dow Jones 30 (USA)": "^DJI",
+        "Russell 2000 (USA)": "^RUT",
+        "NIFTY 50 (India)": "^NSEI",
+        "BANK NIFTY (India)": "^NSEBANK",
+        "SENSEX (India)": "^BSESN",
+        "FTSE 100 (UK)": "^FTSE",
+        "DAX 40 (Germany)": "^GDAXI",
+        "CAC 40 (France)": "^FCHI",
+        "Nikkei 225 (Japan)": "^N225",
+        "Hang Seng (Hong Kong)": "^HSI",
+        "Shanghai Composite (China)": "000001.SS",
+        "KOSPI (South Korea)": "^KS11",
+        "ASX 200 (Australia)": "^AXJO",
+        "TSX Composite (Canada)": "^GSPTSE",
+        "Bovespa (Brazil)": "^BVSP",
+        "US Dollar Index (DXY)": "DX-Y.NYB",
+        "CBOE Volatility (VIX)": "^VIX",
+    },
+    "Forex (All Major & INR)": {
+        "EUR / USD": "EURUSD=X",
+        "GBP / USD": "GBPUSD=X",
+        "USD / JPY": "USDJPY=X",
+        "USD / CHF": "USDCHF=X",
+        "AUD / USD": "AUDUSD=X",
+        "USD / CAD": "USDCAD=X",
+        "NZD / USD": "NZDUSD=X",
+        "EUR / GBP": "EURGBP=X",
+        "EUR / JPY": "EURJPY=X",
+        "GBP / JPY": "GBPJPY=X",
+        "USD / INR": "USDINR=X",
+        "EUR / INR": "EURINR=X",
+        "GBP / INR": "GBPINR=X",
+        "AED / INR": "AEDINR=X",
+    },
+    "Commodities (Metals, Energy & Agri)": {
+        "Gold (XAU/USD)": "GC=F",
+        "Silver (XAG/USD)": "SI=F",
+        "Platinum": "PL=F",
+        "Palladium": "PA=F",
+        "Copper": "HG=F",
+        "Crude Oil (WTI)": "CL=F",
+        "Brent Crude Oil": "BZ=F",
+        "Natural Gas": "NG=F",
+        "Wheat": "ZW=F",
+        "Corn": "ZC=F",
+        "Coffee": "KC=F",
+    },
+    "Indian Market (NSE / BSE)": {
+        "NIFTY 50": "^NSEI",
+        "BANK NIFTY": "^NSEBANK",
+        "SENSEX (BSE)": "^BSESN",
+        "FINNIFTY (Nifty Fin Service)": "NIFTY_FIN_SERVICE.NS",
+        "NIFTY MIDCAP 50": "^NSEMDCP50",
+        "NIFTY IT": "^CNXIT",
+        "NIFTY AUTO": "^CNXAUTO",
+        "NIFTY PHARMA": "^CNXPHARMA",
+        "NIFTY FMCG": "^CNXFMCG",
+        "NIFTY METAL": "^CNXMETAL",
+        "INDIA VIX": "^INDIAVIX",
+        "RELIANCE (NSE)": "RELIANCE.NS",
+        "TCS (NSE)": "TCS.NS",
+        "HDFC BANK (NSE)": "HDFCBANK.NS",
+        "ICICI BANK (NSE)": "ICICIBANK.NS",
+        "INFOSYS (NSE)": "INFY.NS",
+        "SBI (NSE)": "SBIN.NS",
+        "BHARTI AIRTEL (NSE)": "BHARTIARTL.NS",
+        "ITC (NSE)": "ITC.NS",
+        "L&T (NSE)": "LT.NS",
+        "HINDUSTAN UNILEVER (NSE)": "HINDUNILVR.NS",
+        "AXIS BANK (NSE)": "AXISBANK.NS",
+        "KOTAK MAHINDRA BANK (NSE)": "KOTAKBANK.NS",
+        "INDUSIND BANK (NSE)": "INDUSINDBK.NS",
+        "BAJAJ FINANCE (NSE)": "BAJFINANCE.NS",
+        "BAJAJ FINSERV (NSE)": "BAJAJFINSV.NS",
+        "BAJAJ AUTO (NSE)": "BAJAJ-AUTO.NS",
+        "TATA MOTORS (NSE)": "TATAMOTORS.NS",
+        "TATA STEEL (NSE)": "TATASTEEL.NS",
+        "TATA POWER (NSE)": "TATAPOWER.NS",
+        "TATA CONSUMER (NSE)": "TATACONSUM.NS",
+        "TITAN (NSE)": "TITAN.NS",
+        "MARUTI SUZUKI (NSE)": "MARUTI.NS",
+        "MAHINDRA & MAHINDRA (NSE)": "M&M.NS",
+        "EICHER MOTORS (NSE)": "EICHERMOT.NS",
+        "HERO MOTOCORP (NSE)": "HEROMOTOCO.NS",
+        "SUN PHARMA (NSE)": "SUNPHARMA.NS",
+        "DR REDDYS (NSE)": "DRREDDY.NS",
+        "CIPLA (NSE)": "CIPLA.NS",
+        "APOLLO HOSPITALS (NSE)": "APOLLOHOSP.NS",
+        "ASIAN PAINTS (NSE)": "ASIANPAINT.NS",
+        "ULTRATECH CEMENT (NSE)": "ULTRACEMCO.NS",
+        "GRASIM (NSE)": "GRASIM.NS",
+        "JSW STEEL (NSE)": "JSWSTEEL.NS",
+        "HINDALCO (NSE)": "HINDALCO.NS",
+        "COAL INDIA (NSE)": "COALINDIA.NS",
+        "NTPC (NSE)": "NTPC.NS",
+        "POWER GRID (NSE)": "POWERGRID.NS",
+        "ONGC (NSE)": "ONGC.NS",
+        "BPCL (NSE)": "BPCL.NS",
+        "ADANI ENT (NSE)": "ADANIENT.NS",
+        "ADANI PORTS (NSE)": "ADANIPORTS.NS",
+        "ADANI GREEN (NSE)": "ADANIGREEN.NS",
+        "ADANI POWER (NSE)": "ADANIPOWER.NS",
+        "WIPRO (NSE)": "WIPRO.NS",
+        "HCL TECH (NSE)": "HCLTECH.NS",
+        "TECH MAHINDRA (NSE)": "TECHM.NS",
+        "NESTLE INDIA (NSE)": "NESTLEIND.NS",
+        "BRITANNIA (NSE)": "BRITANNIA.NS",
+        "TRENT (NSE)": "TRENT.NS",
+        "HAL (NSE)": "HAL.NS",
+        "BEL (NSE)": "BEL.NS",
+        "IRCTC (NSE)": "IRCTC.NS",
+        "ZOMATO / ETERNAL (NSE)": "ETERNAL.NS",
+        "PAYTM (NSE)": "PAYTM.NS",
+        "SUZLON (NSE)": "SUZLON.NS",
+        "YES BANK (NSE)": "YESBANK.NS",
+        "DMART / AVENUE SUPERMARTS (NSE)": "DMART.NS",
+        "JIO FINANCIAL (NSE)": "JIOFIN.NS",
+    },
+    "US Stocks & ETFs": {
+        "Apple (AAPL)": "AAPL",
+        "Microsoft (MSFT)": "MSFT",
+        "NVIDIA (NVDA)": "NVDA",
+        "Tesla (TSLA)": "TSLA",
+        "Amazon (AMZN)": "AMZN",
+        "Alphabet / Google (GOOGL)": "GOOGL",
+        "Meta (META)": "META",
+        "Netflix (NFLX)": "NFLX",
+        "AMD (AMD)": "AMD",
+        "S&P 500 ETF (SPY)": "SPY",
+        "NASDAQ 100 ETF (QQQ)": "QQQ",
+    },
+    "European & UK Stocks": {
+        "ASML Holding": "ASML",
+        "LVMH (Paris)": "MC.PA",
+        "SAP SE (Germany)": "SAP.DE",
+        "Siemens (Germany)": "SIE.DE",
+        "Shell (London)": "SHEL.L",
+        "HSBC (London)": "HSBA.L",
+        "AstraZeneca (London)": "AZN.L",
+        "BP (London)": "BP.L",
+    },
+    "Asian & Global Stocks": {
+        "Toyota Motor (Tokyo)": "7203.T",
+        "Sony Group (Tokyo)": "6758.T",
+        "Samsung Electronics (Korea)": "005930.KS",
+        "TSMC (Taiwan/US)": "TSM",
+        "Alibaba (BABA)": "BABA",
+        "Tencent (HK)": "0700.HK",
+    },
+    "Bonds & Futures": {
+        "US 10Y Treasury Yield": "^TNX",
+        "US 30Y Treasury Yield": "^TYX",
+        "US 5Y Treasury Yield": "^FVX",
+        "S&P 500 E-Mini Futures": "ES=F",
+        "NASDAQ 100 Futures": "NQ=F",
+        "Dow Jones Futures": "YM=F",
+    },
+}
+
+
+def _get_active_terminal_context():
+    """Return market_data, stats, labels, and currency prefix synced to the active Multi-Market selection."""
+    mkt_cat = st.session_state.get("multi_mkt_cat", "Crypto (Spot)")
+    if mkt_cat == "Crypto (Spot)":
+        return {
+            "is_crypto": True,
+            "display_name": coin_name,
+            "sub_label": "USDT",
+            "prefix": "$",
+            "market_data": get_live_market_data(symbol),
+            "stats": get_live_24h_stats(symbol),
+        }
+
+    if mkt_cat == "Custom Ticker":
+        ext_label = str(st.session_state.get("custom_mkt_ticker", "GC=F")).strip().upper() or "GC=F"
+        ext_ticker = ext_label
+    else:
+        cat_map = MULTI_MARKET_PRESETS.get(mkt_cat, {})
+        first_key = next(iter(cat_map.keys()), "NIFTY 50")
+        ext_label = st.session_state.get(f"inst_{mkt_cat}", first_key)
+        if ext_label not in cat_map:
+            ext_label = first_key
+        ext_ticker = cat_map.get(ext_label, "^NSEI")
+
+    prefix = "₹" if (".NS" in ext_ticker or ".BO" in ext_ticker or "^NSE" in ext_ticker or "^BSESN" in ext_ticker or "^CNX" in ext_ticker or "^INDIAVIX" in ext_ticker) else "$"
+    klines = cached_multi_market_klines(ext_ticker, interval="15m", range_str="5d")
+    if not klines:
+        klines = cached_multi_market_klines(ext_ticker, interval="1d", range_str="3mo")
+    if not klines:
+        return {
+            "is_crypto": False,
+            "display_name": ext_label,
+            "sub_label": ext_ticker,
+            "prefix": prefix,
+            "market_data": None,
+            "stats": None,
+        }
+
+    m_data = [{"price": float(k["close"])} for k in klines]
+    recent = klines[-24:] if len(klines) >= 24 else klines
+    cur_p = float(klines[-1]["close"])
+    prev_p = float(recent[0]["open"]) if recent else cur_p
+    chg_pct = ((cur_p - prev_p) / prev_p * 100.0) if prev_p else 0.0
+    hi_p = max(float(k["high"]) for k in recent)
+    lo_p = min(float(k["low"]) for k in recent)
+    vol_sum = sum(float(k.get("volume") or 0) for k in recent)
+    return {
+        "is_crypto": False,
+        "display_name": ext_label,
+        "sub_label": ext_ticker,
+        "prefix": prefix,
+        "market_data": m_data,
+        "stats": {
+            "price_change_percent": chg_pct,
+            "high_price": hi_p,
+            "low_price": lo_p,
+            "volume": vol_sum,
+        },
+    }
+
+
 # =========================================================
 # SIDEBAR LIVE MINI TICKER (STREAMLIT FRAGMENT)
 # =========================================================
 @fragment_decorator
 def render_sidebar_metrics():
-    market_data = get_live_market_data(symbol)
-    stats = get_live_24h_stats(symbol)
+    ctx = _get_active_terminal_context()
+    market_data = ctx["market_data"]
+    stats = ctx["stats"]
+    disp_name = ctx["display_name"]
+    pfx = ctx["prefix"]
     if not market_data or not stats:
         st.sidebar.caption("Connecting to real-time feed...")
         return
@@ -1647,8 +1875,8 @@ def render_sidebar_metrics():
     st.sidebar.markdown(f"""
     <div style="background: #0F172A; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px; margin-top: 10px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; color: #F8FAFC; font-size: 1.1rem;">{coin_name}</span>
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: #F8FAFC;">${cur_p:,.2f}</span>
+            <span style="font-weight: 700; color: #F8FAFC; font-size: 1.05rem;">{disp_name}</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700; color: #F8FAFC;">{pfx}{cur_p:,.2f}</span>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 6px;">
             <span style="color: #94A3B8;">24h Delta:</span>
@@ -1853,8 +2081,12 @@ if user_nav == "⚙️ Account & Settings":
 # =========================================================
 @fragment_decorator
 def render_main_market_dashboard():
-    market_data = get_live_market_data(symbol)
-    stats = get_live_24h_stats(symbol)
+    ctx = _get_active_terminal_context()
+    market_data = ctx["market_data"]
+    stats = ctx["stats"]
+    disp_name = ctx["display_name"]
+    sub_lbl = ctx["sub_label"]
+    pfx = ctx["prefix"]
     if not market_data or not stats:
         st.info("⚡ Synchronizing real-time market data feed. The dashboard will populate momentarily.")
         return
@@ -1876,7 +2108,7 @@ def render_main_market_dashboard():
     with top_col1:
         st.markdown(f"""
         <div style="display: flex; align-items: baseline; gap: 14px;">
-            <h1 style="margin: 0; font-size: 2.2rem;">{coin_name} <span style="font-size: 1.2rem; color: #64748B;">/ USDT</span></h1>
+            <h1 style="margin: 0; font-size: 2.2rem;">{disp_name} <span style="font-size: 1.2rem; color: #64748B;">/ {sub_lbl}</span></h1>
             <span class="badge-bullish" style="vertical-align: middle;">● 100% FREE · LIVE</span>
             <span style="color: #64748B; font-size: 0.85rem;"><span class="live-dot"></span> LIVE AUTO-REFRESH (5s)</span>
         </div>
@@ -1899,29 +2131,29 @@ def render_main_market_dashboard():
     with m_col1:
         st.metric(
             label="Current Spot Price",
-            value=f"${current_price:,.2f}",
+            value=f"{pfx}{current_price:,.2f}",
             delta=f"{price_change_24h:+.2f}% (24h)",
             delta_color="normal",
         )
     with m_col2:
         st.metric(
             label="Recent Mean Average",
-            value=f"${average:,.2f}",
+            value=f"{pfx}{average:,.2f}",
             delta=f"{price_difference:+.2f}% vs Mean",
             delta_color="off",
         )
     with m_col3:
         st.metric(
             label="24h High Range",
-            value=f"${high_price:,.2f}",
-            delta=f"{(current_price - high_price)/high_price*100:+.2f}% from High",
+            value=f"{pfx}{high_price:,.2f}",
+            delta=f"{(current_price - high_price)/high_price*100:+.2f}% from High" if high_price else "0.00%",
             delta_color="inverse",
         )
     with m_col4:
         st.metric(
             label="24h Base Volume",
-            value=f"{volume_24h:,.2f} {coin_name}",
-            delta=f"Low: ${low_price:,.2f}",
+            value=f"{volume_24h:,.0f}",
+            delta=f"Low: {pfx}{low_price:,.2f}",
             delta_color="off",
         )
     st.markdown("<br>", unsafe_allow_html=True)
@@ -1982,8 +2214,8 @@ def render_main_market_dashboard():
         """, unsafe_allow_html=True)
         i_c1, i_c2, i_c3 = st.columns(3)
         with i_c1:
-            st.metric("SMA (14)", f"${sma_val:,.2f}" if sma_val else "N/A")
-            st.metric("EMA (14)", f"${ema_val:,.2f}" if ema_val else "N/A")
+            st.metric("SMA (14)", f"{pfx}{sma_val:,.2f}" if sma_val else "N/A")
+            st.metric("EMA (14)", f"{pfx}{ema_val:,.2f}" if ema_val else "N/A")
         with i_c2:
             rsi_text = f"{rsi_val:.2f}" if rsi_val else "N/A"
             rsi_badge = "Neutral"
@@ -2024,168 +2256,7 @@ def render_live_candlestick_chart():
             ],
             key="multi_mkt_cat",
         )
-    _PRESETS = {
-        "Global Indices (World)": {
-            "S&P 500 (USA)": "^GSPC",
-            "NASDAQ 100 (USA)": "^NDX",
-            "Dow Jones 30 (USA)": "^DJI",
-            "Russell 2000 (USA)": "^RUT",
-            "NIFTY 50 (India)": "^NSEI",
-            "BANK NIFTY (India)": "^NSEBANK",
-            "SENSEX (India)": "^BSESN",
-            "FTSE 100 (UK)": "^FTSE",
-            "DAX 40 (Germany)": "^GDAXI",
-            "CAC 40 (France)": "^FCHI",
-            "Nikkei 225 (Japan)": "^N225",
-            "Hang Seng (Hong Kong)": "^HSI",
-            "Shanghai Composite (China)": "000001.SS",
-            "KOSPI (South Korea)": "^KS11",
-            "ASX 200 (Australia)": "^AXJO",
-            "TSX Composite (Canada)": "^GSPTSE",
-            "Bovespa (Brazil)": "^BVSP",
-            "US Dollar Index (DXY)": "DX-Y.NYB",
-            "CBOE Volatility (VIX)": "^VIX",
-        },
-        "Forex (All Major & INR)": {
-            "EUR / USD": "EURUSD=X",
-            "GBP / USD": "GBPUSD=X",
-            "USD / JPY": "USDJPY=X",
-            "USD / CHF": "USDCHF=X",
-            "AUD / USD": "AUDUSD=X",
-            "USD / CAD": "USDCAD=X",
-            "NZD / USD": "NZDUSD=X",
-            "EUR / GBP": "EURGBP=X",
-            "EUR / JPY": "EURJPY=X",
-            "GBP / JPY": "GBPJPY=X",
-            "USD / INR": "USDINR=X",
-            "EUR / INR": "EURINR=X",
-            "GBP / INR": "GBPINR=X",
-            "AED / INR": "AEDINR=X",
-        },
-        "Commodities (Metals, Energy & Agri)": {
-            "Gold (XAU/USD)": "GC=F",
-            "Silver (XAG/USD)": "SI=F",
-            "Platinum": "PL=F",
-            "Palladium": "PA=F",
-            "Copper": "HG=F",
-            "Crude Oil (WTI)": "CL=F",
-            "Brent Crude Oil": "BZ=F",
-            "Natural Gas": "NG=F",
-            "Wheat": "ZW=F",
-            "Corn": "ZC=F",
-            "Coffee": "KC=F",
-        },
-        "Indian Market (NSE / BSE)": {
-            "NIFTY 50": "^NSEI",
-            "BANK NIFTY": "^NSEBANK",
-            "SENSEX (BSE)": "^BSESN",
-            "FINNIFTY (Nifty Fin Service)": "NIFTY_FIN_SERVICE.NS",
-            "NIFTY MIDCAP 50": "^NSEMDCP50",
-            "NIFTY IT": "^CNXIT",
-            "NIFTY AUTO": "^CNXAUTO",
-            "NIFTY PHARMA": "^CNXPHARMA",
-            "NIFTY FMCG": "^CNXFMCG",
-            "NIFTY METAL": "^CNXMETAL",
-            "INDIA VIX": "^INDIAVIX",
-            "RELIANCE (NSE)": "RELIANCE.NS",
-            "TCS (NSE)": "TCS.NS",
-            "HDFC BANK (NSE)": "HDFCBANK.NS",
-            "ICICI BANK (NSE)": "ICICIBANK.NS",
-            "INFOSYS (NSE)": "INFY.NS",
-            "SBI (NSE)": "SBIN.NS",
-            "BHARTI AIRTEL (NSE)": "BHARTIARTL.NS",
-            "ITC (NSE)": "ITC.NS",
-            "L&T (NSE)": "LT.NS",
-            "HINDUSTAN UNILEVER (NSE)": "HINDUNILVR.NS",
-            "AXIS BANK (NSE)": "AXISBANK.NS",
-            "KOTAK MAHINDRA BANK (NSE)": "KOTAKBANK.NS",
-            "INDUSIND BANK (NSE)": "INDUSINDBK.NS",
-            "BAJAJ FINANCE (NSE)": "BAJFINANCE.NS",
-            "BAJAJ FINSERV (NSE)": "BAJAJFINSV.NS",
-            "BAJAJ AUTO (NSE)": "BAJAJ-AUTO.NS",
-            "TATA MOTORS (NSE)": "TATAMOTORS.NS",
-            "TATA STEEL (NSE)": "TATASTEEL.NS",
-            "TATA POWER (NSE)": "TATAPOWER.NS",
-            "TATA CONSUMER (NSE)": "TATACONSUM.NS",
-            "TITAN (NSE)": "TITAN.NS",
-            "MARUTI SUZUKI (NSE)": "MARUTI.NS",
-            "MAHINDRA & MAHINDRA (NSE)": "M&M.NS",
-            "EICHER MOTORS (NSE)": "EICHERMOT.NS",
-            "HERO MOTOCORP (NSE)": "HEROMOTOCO.NS",
-            "SUN PHARMA (NSE)": "SUNPHARMA.NS",
-            "DR REDDYS (NSE)": "DRREDDY.NS",
-            "CIPLA (NSE)": "CIPLA.NS",
-            "APOLLO HOSPITALS (NSE)": "APOLLOHOSP.NS",
-            "ASIAN PAINTS (NSE)": "ASIANPAINT.NS",
-            "ULTRATECH CEMENT (NSE)": "ULTRACEMCO.NS",
-            "GRASIM (NSE)": "GRASIM.NS",
-            "JSW STEEL (NSE)": "JSWSTEEL.NS",
-            "HINDALCO (NSE)": "HINDALCO.NS",
-            "COAL INDIA (NSE)": "COALINDIA.NS",
-            "NTPC (NSE)": "NTPC.NS",
-            "POWER GRID (NSE)": "POWERGRID.NS",
-            "ONGC (NSE)": "ONGC.NS",
-            "BPCL (NSE)": "BPCL.NS",
-            "ADANI ENT (NSE)": "ADANIENT.NS",
-            "ADANI PORTS (NSE)": "ADANIPORTS.NS",
-            "ADANI GREEN (NSE)": "ADANIGREEN.NS",
-            "ADANI POWER (NSE)": "ADANIPOWER.NS",
-            "WIPRO (NSE)": "WIPRO.NS",
-            "HCL TECH (NSE)": "HCLTECH.NS",
-            "TECH MAHINDRA (NSE)": "TECHM.NS",
-            "NESTLE INDIA (NSE)": "NESTLEIND.NS",
-            "BRITANNIA (NSE)": "BRITANNIA.NS",
-            "TRENT (NSE)": "TRENT.NS",
-            "HAL (NSE)": "HAL.NS",
-            "BEL (NSE)": "BEL.NS",
-            "IRCTC (NSE)": "IRCTC.NS",
-            "ZOMATO / ETERNAL (NSE)": "ETERNAL.NS",
-            "PAYTM (NSE)": "PAYTM.NS",
-            "SUZLON (NSE)": "SUZLON.NS",
-            "YES BANK (NSE)": "YESBANK.NS",
-            "DMART / AVENUE SUPERMARTS (NSE)": "DMART.NS",
-            "JIO FINANCIAL (NSE)": "JIOFIN.NS",
-        },
-        "US Stocks & ETFs": {
-            "Apple (AAPL)": "AAPL",
-            "Microsoft (MSFT)": "MSFT",
-            "NVIDIA (NVDA)": "NVDA",
-            "Tesla (TSLA)": "TSLA",
-            "Amazon (AMZN)": "AMZN",
-            "Alphabet / Google (GOOGL)": "GOOGL",
-            "Meta (META)": "META",
-            "Netflix (NFLX)": "NFLX",
-            "AMD (AMD)": "AMD",
-            "S&P 500 ETF (SPY)": "SPY",
-            "NASDAQ 100 ETF (QQQ)": "QQQ",
-        },
-        "European & UK Stocks": {
-            "ASML Holding": "ASML",
-            "LVMH (Paris)": "MC.PA",
-            "SAP SE (Germany)": "SAP.DE",
-            "Siemens (Germany)": "SIE.DE",
-            "Shell (London)": "SHEL.L",
-            "HSBC (London)": "HSBA.L",
-            "AstraZeneca (London)": "AZN.L",
-            "BP (London)": "BP.L",
-        },
-        "Asian & Global Stocks": {
-            "Toyota Motor (Tokyo)": "7203.T",
-            "Sony Group (Tokyo)": "6758.T",
-            "Samsung Electronics (Korea)": "005930.KS",
-            "TSMC (Taiwan/US)": "TSM",
-            "Alibaba (BABA)": "BABA",
-            "Tencent (HK)": "0700.HK",
-        },
-        "Bonds & Futures": {
-            "US 10Y Treasury Yield": "^TNX",
-            "US 30Y Treasury Yield": "^TYX",
-            "US 5Y Treasury Yield": "^FVX",
-            "S&P 500 E-Mini Futures": "ES=F",
-            "NASDAQ 100 Futures": "NQ=F",
-            "Dow Jones Futures": "YM=F",
-        },
-    }
+    _PRESETS = MULTI_MARKET_PRESETS
     if _mkt_cat != "Crypto (Spot)":
         with _mc2:
             if _mkt_cat == "Custom Ticker":
