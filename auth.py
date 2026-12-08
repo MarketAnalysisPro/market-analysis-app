@@ -357,7 +357,7 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
     msg["To"] = to_email
     msg.set_content(body_text)
     try:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=4) as server:
             server.ehlo()
             server.starttls()
             server.login(smtp_email, smtp_pass)
@@ -366,7 +366,7 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
     except OSError as net_err:
         # Fallback to SSL port 465 if STARTTLS port 587 is closed by cloud host
         try:
-            with smtplib.SMTP_SSL(smtp_host, 465, timeout=10) as ssl_server:
+            with smtplib.SMTP_SSL(smtp_host, 465, timeout=4) as ssl_server:
                 ssl_server.login(smtp_email, smtp_pass)
                 ssl_server.send_message(msg)
             return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
@@ -374,8 +374,8 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
             pass
         return False, (
             f"SMTP connection blocked/timed out ({net_err}). "
-            "Cloud servers often block SMTP ports (587/465). "
-            "Add a free BREVO_API_KEY or RESEND_API_KEY in Streamlit Secrets to send OTP reliably over HTTPS!"
+            "Railway/cloud servers block SMTP ports (587/465) on Trial/Free plans. "
+            "Add a free BREVO_API_KEY or RESEND_API_KEY in Railway Variables to send OTP reliably over HTTPS!"
         )
     except Exception as err:
         return False, f"Failed to send OTP email: {err}"
