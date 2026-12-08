@@ -13,6 +13,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit.components.v1 as components
 from chart_terminal import build_pro_chart_html
+import india_markets
 # Database & Authentication Imports
 import auth
 import database
@@ -1628,6 +1629,8 @@ user_nav = st.sidebar.radio(
     "Workspace",
     [
         "📈 Live Market Terminal",
+        "🇮🇳 Indian F&O Option Chain",
+        "💼 Mutual Funds NAV",
         "🧮 Trading Calculators",
         "📓 Trade Journal & Checklist",
         "📚 Learn Technical Analysis",
@@ -1641,6 +1644,16 @@ user_nav = st.sidebar.radio(
     label_visibility="collapsed",
 )
 free_platform.render_ad_slot("sidebar_desktop_unit", "Sidebar", min_height=200, is_sidebar=True)
+
+if user_nav == "🇮🇳 Indian F&O Option Chain":
+    india_markets.render_option_chain_page()
+    free_platform.render_community_and_footer()
+    st.stop()
+
+if user_nav == "💼 Mutual Funds NAV":
+    india_markets.render_mutual_funds_page()
+    free_platform.render_community_and_footer()
+    st.stop()
 
 if user_nav == "🧮 Trading Calculators":
     free_platform.render_calculators_page()
