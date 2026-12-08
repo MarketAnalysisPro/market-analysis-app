@@ -136,17 +136,30 @@ def _sync_admin_once(admin_user: str, admin_pass: str, admin_email: str, admin_m
                 (admin_user,),
             ).fetchone()
             if existing:
-                try:
-                    connection.execute(
-                        """
-                        UPDATE users
-                        SET email = ?, mobile = ?, password = ?, role = 'admin', active = 1, subscription = 1,
-                            subscription_plan = 'Admin Unlimited'
-                        WHERE username = ?
-                        """,
-                        (admin_email, admin_mobile, password_hash, existing["username"]),
-                    )
-                except Exception:
+                _explicit_email = bool(os.getenv("ADMIN_EMAIL", "").strip())
+                _explicit_mobile = bool(os.getenv("ADMIN_MOBILE", "").strip())
+                if _explicit_email or _explicit_mobile:
+                    try:
+                        connection.execute(
+                            """
+                            UPDATE users
+                            SET email = ?, mobile = ?, password = ?, role = 'admin', active = 1, subscription = 1,
+                                subscription_plan = 'Admin Unlimited'
+                            WHERE username = ?
+                            """,
+                            (admin_email, admin_mobile, password_hash, existing["username"]),
+                        )
+                    except Exception:
+                        connection.execute(
+                            """
+                            UPDATE users
+                            SET password = ?, role = 'admin', active = 1, subscription = 1,
+                                subscription_plan = 'Admin Unlimited'
+                            WHERE username = ?
+                            """,
+                            (password_hash, existing["username"]),
+                        )
+                else:
                     connection.execute(
                         """
                         UPDATE users
@@ -1090,6 +1103,40 @@ if current_role == "admin":
                     mime="text/csv",
                     use_container_width=True
                 )
+            st.markdown("<hr>", unsafe_allow_html=True)
+            st.subheader("✏️ Edit Account Profile (Admin / Users)")
+            _all_usernames = [u["username"] for u in users]
+            _edit_u = st.selectbox("Select Account to Edit", _all_usernames, key="admin_edit_user_select")
+            _edit_row = next((u for u in users if u["username"] == _edit_u), {})
+            with st.form("admin_edit_profile_form", clear_on_submit=False):
+                _ec1, _ec2, _ec3 = st.columns(3)
+                _new_email = _ec1.text_input("Email Address", value=str(_edit_row.get("email") or ""))
+                _new_mobile = _ec2.text_input("Mobile Number", value=str(_edit_row.get("mobile") or ""))
+                _new_country = _ec3.text_input("Country", value=str(_edit_row.get("country") or "India"))
+                _new_pass = st.text_input("New Password (optional — leave blank to keep current)", type="password", value="")
+                _save_profile = st.form_submit_button("💾 Save Account Changes", use_container_width=True)
+                if _save_profile:
+                    try:
+                        with database.get_connection() as _conn:
+                            if _new_pass.strip():
+                                _pw_hash = auth.hash_password(_new_pass.strip())
+                                _conn.execute(
+                                    "UPDATE users SET email = ?, mobile = ?, country = ?, password = ? WHERE username = ?",
+                                    (_new_email.strip().lower(), _new_mobile.strip(), _new_country.strip() or "India", _pw_hash, _edit_u),
+                                )
+                            else:
+                                _conn.execute(
+                                    "UPDATE users SET email = ?, mobile = ?, country = ? WHERE username = ?",
+                                    (_new_email.strip().lower(), _new_mobile.strip(), _new_country.strip() or "India", _edit_u),
+                                )
+                            _conn.commit()
+                        auth.load_users_from_database()
+                        st.success(f"Profile updated for '{_edit_u}'!")
+                        time.sleep(0.6)
+                        st.rerun()
+                    except Exception as _edit_err:
+                        st.error(f"Could not update profile: {_edit_err}")
+
             st.markdown("<hr>", unsafe_allow_html=True)
             st.subheader("🛠️ Manage or Remove User")
             _non_admin_users = [u["username"] for u in users if str(u.get("role", "")).lower() != "admin"]
