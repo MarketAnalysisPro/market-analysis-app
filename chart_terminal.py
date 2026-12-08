@@ -72,7 +72,7 @@ def build_pro_chart_html(
     border-radius: 8px;
     overflow: hidden;
   }
-  /* 1. Top Ticker Stats Strip (Image 2) */
+  /* 1. Top Ticker Stats Strip */
   #ticker-strip {
     display: flex;
     align-items: center;
@@ -176,12 +176,11 @@ def build_pro_chart_html(
     outline: none;
   }
   /* Indicators popover */
-  .ind-wrap { position: relative; }
   #ind-menu {
     display: none;
     position: fixed;
     top: 86px;
-    left: 260px;
+    left: 16px;
     z-index: 60;
     width: 225px;
     background: #171c28;
@@ -267,6 +266,7 @@ def build_pro_chart_html(
   #draw-canvas.drawing {
     pointer-events: auto;
     cursor: crosshair;
+    touch-action: none;
   }
   /* OHLC + EMA Legend overlay */
   #ohlc-bar {
@@ -296,7 +296,7 @@ def build_pro_chart_html(
     flex-wrap: wrap;
     padding-left: 4px;
   }
-  /* Floating mini drawing style bar (like Image 1 top-right) */
+  /* Floating mini drawing style bar */
   #mini-draw-bar {
     position: absolute;
     top: 10px;
@@ -352,7 +352,7 @@ def build_pro_chart_html(
     font-weight: 700;
     cursor: pointer;
   }
-  /* 4. Bottom Status Bar (UTC+5:30 IST, log, auto) */
+  /* 4. Bottom Status Bar */
   #bottom-bar {
     display: flex;
     align-items: center;
@@ -363,17 +363,24 @@ def build_pro_chart_html(
     font-size: 11px;
     color: var(--muted);
     flex-shrink: 0;
+    gap: 8px;
+  }
+  #status-txt {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bb-right {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-shrink: 0;
   }
 </style>
 </head>
 <body>
 <div id="app-shell">
-  <!-- Ticker Stats Header Strip (Image 2) -->
+  <!-- Ticker Stats Header Strip -->
   <div id="ticker-strip">
     <div class="ts-pair">
       <span class="ts-star" id="fav-star" title="Favorite" onclick="toggleFav()">&#9733;</span>
@@ -412,9 +419,7 @@ def build_pro_chart_html(
         <option value="line">Line</option>
         <option value="area">Area</option>
       </select>
-      <div class="ind-wrap">
-        <button class="tb-btn" onclick="toggleIndMenu()" title="Indicators">&#x1D453;x Indicators</button>
-      </div>
+      <button class="tb-btn" id="ind-btn" onclick="toggleIndMenu(this)" title="Indicators">&#x1D453;x Indicators</button>
       <div class="tb-sep"></div>
       <button class="tb-btn" onclick="undoDrawing()" title="Undo Drawing">&#8630;</button>
       <button class="tb-btn" onclick="redoDrawing()" title="Redo Drawing">&#8631;</button>
@@ -437,7 +442,7 @@ def build_pro_chart_html(
 
   <!-- Main Workspace -->
   <div id="workspace">
-    <!-- Left Vertical Drawing Toolbar (Image 1) -->
+    <!-- Left Vertical Drawing Toolbar -->
     <div id="left-tools">
       <button class="dt-btn act" data-tool="cursor" onclick="setTool('cursor',this)" title="Crosshair / Cursor">&#10010;</button>
       <button class="dt-btn" data-tool="trend" onclick="setTool('trend',this)" title="Trend Line">&#9585;</button>
@@ -484,7 +489,7 @@ def build_pro_chart_html(
 
       <!-- Inline Text Prompt -->
       <div id="text-prompt">
-        <input type="text" id="text-input" placeholder="Enter chart note..." />
+        <input type="text" id="text-input" placeholder="Enter chart note..." onkeydown="if(event.key==='Enter')confirmText();" />
         <button onclick="confirmText()">Add</button>
         <button onclick="cancelText()" style="background:#334155;color:#fff;">X</button>
       </div>
@@ -506,7 +511,7 @@ def build_pro_chart_html(
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const CFG = __CFG_PAYLOAD__;
-const STORAGE_KEY = "rg_drawings_" + CFG.symbol;
+const STORAGE_KEY = "rg_drawings_v2_" + CFG.symbol;
 
 let chart, mainSeries, volSeries;
 let emaSeries = {};
@@ -529,6 +534,20 @@ let pendingDraw = null;
 let pendingTextPt = null;
 let rulerPreview = null;
 
+const TOOL_NAMES = {
+  cursor: "Crosshair (Pan & Zoom)",
+  trend: "Trend Line — Drag or click 2 points",
+  hline: "Horizontal Line — Click on chart",
+  vline: "Vertical Line — Click on chart",
+  fib: "Fib Retracement — Drag or click 2 points",
+  rect: "Zone Box — Drag or click 2 corners",
+  brush: "Brush — Draw freehand",
+  text: "Text — Click on chart to add note",
+  long: "Long Position — Drag Entry to Target",
+  short: "Short Position — Drag Entry to Target",
+  ruler: "Ruler — Drag or click 2 points to measure"
+};
+
 function loadDrawings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -542,9 +561,7 @@ function saveDrawings() {
 function fmtNum(v, dec) {
   if (v == null || isNaN(v)) return "-";
   const n = Number(v);
-  if (dec === undefined) {
-    dec = n >= 1000 ? 2 : (n >= 1 ? 2 : 4);
-  }
+  if (dec === undefined) dec = n >= 1000 ? 2 : (n >= 1 ? 2 : 4);
   return n.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 function fmtCompact(v) {
@@ -565,9 +582,7 @@ function initTickerStrip() {
     document.getElementById("ts-fund-lbl").textContent = "Session / IST";
     document.getElementById("tf-group").style.display = "none";
   }
-  if (CFG.stats && Object.keys(CFG.stats).length) {
-    applyStats(CFG.stats);
-  }
+  if (CFG.stats && Object.keys(CFG.stats).length) applyStats(CFG.stats);
   if (CFG.mode === "crypto") {
     fetchCryptoTickerStats();
     setInterval(fetchCryptoTickerStats, 15000);
@@ -618,9 +633,8 @@ function fetchCryptoTickerStats() {
     .then(f => {
       if (f && f.markPrice) {
         document.getElementById("ts-idx").textContent = fmtNum(parseFloat(f.indexPrice || f.markPrice));
-        const rate = (parseFloat(f.lastFundingRate || 0) * 100).toFixed(4) + "%";
+        window._fundingRateStr = (parseFloat(f.lastFundingRate || 0) * 100).toFixed(4) + "%";
         nextFundingTs = f.nextFundingTime;
-        window._fundingRateStr = rate;
       }
     }).catch(() => {});
 
@@ -639,22 +653,13 @@ function updateNonCryptoStatsFromData() {
   const last = allData[allData.length - 1];
   const prev = allData.length > 1 ? allData[allData.length - 2] : last;
   let hi = -Infinity, lo = Infinity, volSum = 0;
-  const recent = allData.slice(-24);
-  recent.forEach(c => {
+  allData.slice(-24).forEach(c => {
     if (c.high > hi) hi = c.high;
     if (c.low < lo) lo = c.low;
     volSum += (c.volume || 0);
   });
   const chgPct = prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0;
-  applyStats({
-    last: last.close,
-    chgPct: chgPct,
-    indexPrice: prev.close,
-    high: hi,
-    low: lo,
-    vol: last.volume || volSum,
-    oi: volSum
-  });
+  applyStats({ last: last.close, chgPct, indexPrice: prev.close, high: hi, low: lo, vol: last.volume || volSum, oi: volSum });
 }
 
 // Clocks
@@ -663,14 +668,12 @@ setInterval(() => {
   const ist = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: false });
   document.getElementById("ist-clock").textContent = ist + " UTC+5:30";
   if (CFG.mode === "crypto") {
-    let cd = "00h:00m:00s";
     const target = nextFundingTs || (Math.ceil(Date.now() / (8 * 3600000)) * 8 * 3600000);
     const diff = Math.max(0, Math.floor((target - Date.now()) / 1000));
     const h = String(Math.floor(diff / 3600)).padStart(2, "0");
     const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
     const s = String(diff % 60).padStart(2, "0");
-    cd = h + "h:" + m + "m:" + s + "s";
-    document.getElementById("ts-fund").textContent = (window._fundingRateStr || "0.0100%") + " / " + cd;
+    document.getElementById("ts-fund").textContent = (window._fundingRateStr || "0.0100%") + " / " + h + "h:" + m + "m:" + s + "s";
   } else {
     document.getElementById("ts-fund").textContent = ist + " IST";
   }
@@ -787,8 +790,7 @@ function recalcIndicators() {
       const vals = calcEMA(allData, c.p);
       s.setData(vals);
       emaSeries[c.key] = s;
-      const lastV = vals[vals.length - 1].value;
-      legendParts.push(`<span style="color:${c.color};">${c.label}: ${fmtNum(lastV)}</span>`);
+      legendParts.push(`<span style="color:${c.color};">${c.label}: ${fmtNum(vals[vals.length - 1].value)}</span>`);
     }
   });
   emaSeries.sma20 = clearIndSeries(emaSeries.sma20);
@@ -818,9 +820,24 @@ function toggleVolume() {
   const on = document.getElementById("ind-vol").checked;
   volSeries.applyOptions({ visible: on });
 }
-function toggleIndMenu() {
-  document.getElementById("ind-menu").classList.toggle("open");
+function toggleIndMenu(btn) {
+  const menu = document.getElementById("ind-menu");
+  const isOpen = menu.classList.toggle("open");
+  if (isOpen && btn) {
+    const r = btn.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - 235));
+    menu.style.top = (r.bottom + 4) + "px";
+    menu.style.left = left + "px";
+  }
 }
+
+document.addEventListener("click", e => {
+  const menu = document.getElementById("ind-menu");
+  const btn = document.getElementById("ind-btn");
+  if (menu.classList.contains("open") && !menu.contains(e.target) && btn && !btn.contains(e.target)) {
+    menu.classList.remove("open");
+  }
+});
 
 function updateOHLC(c) {
   if (!c || c.open == null) return;
@@ -837,18 +854,20 @@ function updateOHLC(c) {
     `C <span style="color:${col}">${fmtNum(c.close)}</span>`;
 }
 
-// Drawing coordinate helpers
+// Logical + Time + Price coordinate conversion (works everywhere including empty right space)
 function ptToXY(pt) {
   if (!pt || !chart || !mainSeries) return null;
-  let x = chart.timeScale().timeToCoordinate(pt.time);
-  if (x === null && allData.length >= 2) {
-    const last = allData[allData.length - 1];
-    const prev = allData[allData.length - 2];
-    const xLast = chart.timeScale().timeToCoordinate(last.time);
-    const xPrev = chart.timeScale().timeToCoordinate(prev.time);
-    const stepT = last.time - prev.time;
-    if (xLast !== null && xPrev !== null && stepT > 0) {
-      x = xLast + ((pt.time - last.time) / stepT) * (xLast - xPrev);
+  let x = null;
+  if (pt.time != null) x = chart.timeScale().timeToCoordinate(pt.time);
+  if (x === null && pt.logical != null) {
+    x = chart.timeScale().logicalToCoordinate(pt.logical);
+  }
+  if (x === null && pt.time != null && allData.length >= 2) {
+    const first = allData[0], last = allData[allData.length - 1];
+    const step = (last.time - first.time) / Math.max(1, allData.length - 1);
+    if (step > 0) {
+      const approxLog = (pt.time - first.time) / step;
+      x = chart.timeScale().logicalToCoordinate(approxLog);
     }
   }
   const y = mainSeries.priceToCoordinate(pt.price);
@@ -857,26 +876,21 @@ function ptToXY(pt) {
 }
 
 function xyToPt(x, y) {
+  if (!chart || !mainSeries) return null;
+  const logical = chart.timeScale().coordinateToLogical(x);
   let t = chart.timeScale().coordinateToTime(x);
-  if (t === null && allData.length >= 2) {
-    const last = allData[allData.length - 1];
-    const prev = allData[allData.length - 2];
-    const xLast = chart.timeScale().timeToCoordinate(last.time);
-    const xPrev = chart.timeScale().timeToCoordinate(prev.time);
-    const stepT = last.time - prev.time;
-    if (xLast !== null && xPrev !== null && (xLast - xPrev) !== 0) {
-      t = Math.round(last.time + ((x - xLast) / (xLast - xPrev)) * stepT);
-    } else {
-      t = last.time;
-    }
-  }
   let price = mainSeries.coordinateToPrice(y);
   if (price === null) return null;
+
   if (magnetMode && allData.length) {
-    let bestCandle = null, bestDist = Infinity;
-    for (let i = 0; i < allData.length; i++) {
-      const d = Math.abs(allData[i].time - t);
-      if (d < bestDist) { bestDist = d; bestCandle = allData[i]; }
+    let idx = logical != null ? Math.round(logical) : -1;
+    let bestCandle = (idx >= 0 && idx < allData.length) ? allData[idx] : null;
+    if (!bestCandle && t != null) {
+      let bestDist = Infinity;
+      for (let i = 0; i < allData.length; i++) {
+        const d = Math.abs(allData[i].time - t);
+        if (d < bestDist) { bestDist = d; bestCandle = allData[i]; }
+      }
     }
     if (bestCandle) {
       const candidates = [bestCandle.open, bestCandle.high, bestCandle.low, bestCandle.close];
@@ -889,7 +903,7 @@ function xyToPt(x, y) {
       t = bestCandle.time;
     }
   }
-  return { time: t, price: price };
+  return { time: t, logical: logical, price: price };
 }
 
 function renderDrawings() {
@@ -927,7 +941,6 @@ function renderDrawings() {
       if (y !== null) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 55, y); ctx.stroke();
         ctx.font = "bold 10px monospace";
-        ctx.fillStyle = d.color || "#a855f7";
         ctx.fillText(fmtNum(d.p1.price), 12, y - 4);
       }
     } else if (d.type === "vline" && d.p1) {
@@ -965,21 +978,18 @@ function renderDrawings() {
       const a = ptToXY(d.p1), b = ptToXY(d.p2);
       if (a && b) {
         const x0 = Math.min(a.x, b.x);
-        const rw = Math.max(Math.abs(b.x - a.x), 80);
+        const rw = Math.max(Math.abs(b.x - a.x), 90);
         const entryY = a.y;
         const targetY = b.y;
         const slY = entryY + (entryY - targetY) * 0.5;
-        // Profit zone
         ctx.fillStyle = "rgba(14, 203, 129, 0.22)";
         ctx.fillRect(x0, Math.min(entryY, targetY), rw, Math.abs(targetY - entryY));
         ctx.strokeStyle = "#0ecb81";
         ctx.strokeRect(x0, Math.min(entryY, targetY), rw, Math.abs(targetY - entryY));
-        // Stop-loss zone
         ctx.fillStyle = "rgba(246, 70, 93, 0.22)";
         ctx.fillRect(x0, Math.min(entryY, slY), rw, Math.abs(slY - entryY));
         ctx.strokeStyle = "#f6465d";
         ctx.strokeRect(x0, Math.min(entryY, slY), rw, Math.abs(slY - entryY));
-        // Entry line + R:R label
         ctx.strokeStyle = "#f8fafc";
         ctx.beginPath(); ctx.moveTo(x0, entryY); ctx.lineTo(x0 + rw, entryY); ctx.stroke();
         const tpPct = ((d.p2.price - d.p1.price) / d.p1.price) * 100;
@@ -1047,6 +1057,7 @@ function setTool(tool, btn) {
   const canvas = document.getElementById("draw-canvas");
   if (tool === "cursor" || lockMode) canvas.classList.remove("drawing");
   else canvas.classList.add("drawing");
+  document.getElementById("status-txt").textContent = "● " + (TOOL_NAMES[tool] || tool);
   renderDrawings();
 }
 
@@ -1101,17 +1112,22 @@ function cancelText() {
   if (!stayMode) setTool("cursor", document.querySelector('#left-tools .dt-btn[data-tool="cursor"]'));
 }
 
-// Canvas mouse events
+// Pointer Events: supports BOTH desktop drag, desktop click-click, AND mobile touch
 function bindCanvasEvents() {
   const canvas = document.getElementById("draw-canvas");
   let isBrushing = false;
+  let downXY = null;
+  let startedThisPress = false;
 
-  canvas.addEventListener("mousedown", e => {
+  canvas.addEventListener("pointerdown", e => {
     if (activeTool === "cursor" || lockMode) return;
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const pt = xyToPt(x, y);
     if (!pt) return;
+    downXY = { x, y };
 
     if (activeTool === "hline" || activeTool === "vline") {
       drawings.push({ type: activeTool, p1: pt, color: drawColor });
@@ -1124,8 +1140,8 @@ function bindCanvasEvents() {
     if (activeTool === "text") {
       pendingTextPt = pt;
       const tp = document.getElementById("text-prompt");
-      tp.style.left = Math.min(x, rect.width - 240) + "px";
-      tp.style.top = Math.min(y, rect.height - 50) + "px";
+      tp.style.left = Math.max(8, Math.min(x, rect.width - 245)) + "px";
+      tp.style.top = Math.max(8, Math.min(y, rect.height - 55)) + "px";
       tp.classList.add("open");
       document.getElementById("text-input").focus();
       return;
@@ -1133,25 +1149,30 @@ function bindCanvasEvents() {
     if (activeTool === "brush") {
       isBrushing = true;
       pendingDraw = { type: "brush", pts: [pt], color: drawColor };
+      renderDrawings();
       return;
     }
     if (activeTool === "ruler") {
       if (!rulerPreview) {
         rulerPreview = { p1: pt, p2: pt };
+        startedThisPress = true;
       } else {
         rulerPreview = null;
+        startedThisPress = false;
         if (!stayMode) setTool("cursor", document.querySelector('#left-tools .dt-btn[data-tool="cursor"]'));
       }
       renderDrawings();
       return;
     }
-    // Two-point tools: trend, rect, fib, long, short
+
     if (!pendingDraw) {
       pendingDraw = { type: activeTool, p1: pt, p2: pt, color: drawColor };
+      startedThisPress = true;
     } else {
       pendingDraw.p2 = pt;
       drawings.push(pendingDraw);
       pendingDraw = null;
+      startedThisPress = false;
       redoStack = [];
       saveDrawings();
       if (!stayMode) setTool("cursor", document.querySelector('#left-tools .dt-btn[data-tool="cursor"]'));
@@ -1159,7 +1180,8 @@ function bindCanvasEvents() {
     renderDrawings();
   });
 
-  canvas.addEventListener("mousemove", e => {
+  canvas.addEventListener("pointermove", e => {
+    if (!isBrushing && !pendingDraw && !rulerPreview) return;
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const pt = xyToPt(x, y);
@@ -1176,7 +1198,11 @@ function bindCanvasEvents() {
     }
   });
 
-  window.addEventListener("mouseup", () => {
+  window.addEventListener("pointerup", e => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const dist = downXY ? Math.hypot(x - downXY.x, y - downXY.y) : 0;
+
     if (isBrushing && pendingDraw) {
       isBrushing = false;
       drawings.push(pendingDraw);
@@ -1185,7 +1211,19 @@ function bindCanvasEvents() {
       saveDrawings();
       renderDrawings();
       if (!stayMode) setTool("cursor", document.querySelector('#left-tools .dt-btn[data-tool="cursor"]'));
+    } else if (startedThisPress && pendingDraw && dist > 8) {
+      // User dragged to draw -> commit immediately on release
+      drawings.push(pendingDraw);
+      pendingDraw = null;
+      startedThisPress = false;
+      redoStack = [];
+      saveDrawings();
+      renderDrawings();
+      if (!stayMode) setTool("cursor", document.querySelector('#left-tools .dt-btn[data-tool="cursor"]'));
+    } else if (startedThisPress && rulerPreview && dist > 8) {
+      startedThisPress = false;
     }
+    downXY = null;
   });
 }
 
@@ -1213,16 +1251,31 @@ function toggleAuto(btn) {
   renderDrawings();
 }
 function takeSnapshot() {
-  const c = chart.takeScreenshot();
-  const a = document.createElement("a");
-  a.href = c.toDataURL("image/png");
-  a.download = (CFG.symbol || "chart") + ".png";
-  a.click();
+  try {
+    const base = chart.takeScreenshot();
+    const out = document.createElement("canvas");
+    out.width = base.width;
+    out.height = base.height;
+    const ctx = out.getContext("2d");
+    ctx.drawImage(base, 0, 0);
+    const drawC = document.getElementById("draw-canvas");
+    if (drawC && !hideMode) {
+      ctx.drawImage(drawC, 0, 0, out.width, out.height);
+    }
+    const a = document.createElement("a");
+    a.href = out.toDataURL("image/png");
+    a.download = (CFG.symbol || "chart") + ".png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch (e) {}
 }
 function toggleFullscreen() {
-  const el = document.getElementById("app-shell");
-  if (!document.fullscreenElement) el.requestFullscreen();
-  else document.exitFullscreen();
+  try {
+    const el = document.getElementById("app-shell");
+    if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  } catch (e) {}
 }
 
 // Crypto live timeframe + WebSocket
