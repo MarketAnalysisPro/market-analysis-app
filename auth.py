@@ -345,8 +345,9 @@ def send_signup_otp_email(to_email: str, otp_code: str, username: str) -> tuple:
             )
             if r.ok:
                 return True, f"OTP sent to {to_email}. Please check your Inbox or Spam folder."
+            return False, f"Brevo Email API error ({r.status_code}): {r.text[:220]}"
         except Exception as err:
-            pass
+            return False, f"Brevo Email API request failed: {err}"
 
     if not smtp_email or not smtp_pass:
         return False, "Email OTP service is not configured yet. Admin: set SMTP_EMAIL + SMTP_APP_PASSWORD (or BREVO_API_KEY / RESEND_API_KEY) in Environment Variables."
