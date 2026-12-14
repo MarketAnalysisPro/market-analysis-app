@@ -211,10 +211,18 @@ def inject_seo_meta(page_title: str = "Market Analysis | Powered by RG", descrip
               el.setAttribute('content', val);
             }}
             upsertMeta('name', 'description', {d_js});
+            upsertMeta('name', 'google-adsense-account', 'ca-pub-1904737570039747');
             upsertMeta('property', 'og:title', {t_js});
             upsertMeta('property', 'og:description', {d_js});
             upsertMeta('property', 'og:type', 'website');
             upsertMeta('property', 'og:url', {u_js});
+            if (!doc.head.querySelector('script[src*="ca-pub-1904737570039747"]')) {{
+              var ads = doc.createElement('script');
+              ads.async = true;
+              ads.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1904737570039747';
+              ads.crossOrigin = 'anonymous';
+              doc.head.appendChild(ads);
+            }}
           }} catch(e) {{}}
         }})();
         </script>
