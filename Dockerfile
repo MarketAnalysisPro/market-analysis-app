@@ -10,6 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Inject Google AdSense verification meta + script into Streamlit's static index.html so crawlers see it immediately
+RUN python -c "import pathlib, streamlit; p = pathlib.Path(streamlit.__file__).parent / 'static' / 'index.html'; s = p.read_text(encoding='utf-8'); tag = '<meta name=\"google-adsense-account\" content=\"ca-pub-1904737570039747\" /><script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1904737570039747\" crossorigin=\"anonymous\"></script>'; p.write_text(s.replace('</head>', tag + '</head>', 1), encoding='utf-8') if 'ca-pub-1904737570039747' not in s else None"
+
 COPY . .
 
 EXPOSE 8501
