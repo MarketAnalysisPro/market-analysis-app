@@ -197,8 +197,10 @@ def _sync_admin_once(admin_user: str, admin_pass: str, admin_email: str, admin_m
                     )
             connection.commit()
         auth.load_users_from_database()
+        return True
     except Exception as bootstrap_err:
         print(f"[AdminBootstrap] Failed to provision admin: {bootstrap_err}")
+        return False
 
 
 def _bootstrap_admin_from_secrets():
@@ -218,7 +220,9 @@ def _bootstrap_admin_from_secrets():
 
     admin_email = _read_setting("ADMIN_EMAIL", f"{admin_user}@admin.local").lower()
     admin_mobile = _read_setting("ADMIN_MOBILE", "9999999999")
-    _sync_admin_once(admin_user, admin_pass, admin_email, admin_mobile)
+    ok = _sync_admin_once(admin_user, admin_pass, admin_email, admin_mobile)
+    if not ok:
+        _sync_admin_once.clear()
 
 _bootstrap_admin_from_secrets()
 # =========================================================
