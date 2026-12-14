@@ -15,11 +15,23 @@ _DB_INITIALIZED = False
 # =========================================================
 def get_connection():
     """Return an optimized SQLite connection with WAL mode and row factory."""
-    connection = sqlite3.connect(
-        str(DB_PATH),
-        timeout=30.0,
-        check_same_thread=False
-    )
+    global DB_PATH
+    try:
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(
+            str(DB_PATH),
+            timeout=30.0,
+            check_same_thread=False
+        )
+    except sqlite3.OperationalError:
+        fallback_path = BASE_DIR / "memiixyz.db"
+        fallback_path.parent.mkdir(parents=True, exist_ok=True)
+        DB_PATH = fallback_path
+        connection = sqlite3.connect(
+            str(DB_PATH),
+            timeout=30.0,
+            check_same_thread=False
+        )
     connection.row_factory = sqlite3.Row
     # Performance & Concurrency Optimizations
     connection.execute("PRAGMA foreign_keys = ON")
