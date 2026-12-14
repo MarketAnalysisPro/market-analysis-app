@@ -22,7 +22,7 @@ import streamlit.components.v1 as components
 SITE_NAME = "Market Analysis · Powered by RG"
 LEGAL_OWNER = "Rajput Gauravsingh"
 SUPPORT_EMAIL = "gauravrajput40167@gmail.com"
-SITE_URL = "https://market-analysis-app-ntpn4ec7eldbdg8rnm9axx.streamlit.app/"
+SITE_URL = "https://marketlivetrend.site/"
 
 PARTNER_BROKERS = [
     {
@@ -143,12 +143,41 @@ TECHNICAL_GLOSSARY = [
 # =========================================================
 def render_ad_slot(slot_id: str, label: str = "Sponsored", min_height: int = 90, is_sidebar: bool = False):
     """
-    Render a responsive, non-intrusive Google AdSense placeholder container.
-    Replace the inner placeholder div with your <ins class="adsbygoogle"> unit code.
+    Render a live Google AdSense unit when ADSENSE_CLIENT_ID is configured in environment variables,
+    otherwise render a clean AdSense-ready placeholder container.
     """
+    import os
+    adsense_client = (os.getenv("ADSENSE_CLIENT_ID") or "").strip()
+    slot_env_map = {
+        "navbar_top_banner": os.getenv("ADSENSE_SLOT_TOP", "").strip(),
+        "above_chart_banner": os.getenv("ADSENSE_SLOT_CHART", "").strip(),
+        "sidebar_desktop_unit": os.getenv("ADSENSE_SLOT_SIDEBAR", "").strip(),
+    }
+    ad_slot_num = slot_env_map.get(slot_id) or (os.getenv("ADSENSE_SLOT_DEFAULT") or "").strip()
+
+    if adsense_client and ad_slot_num:
+        ad_unit_html = f"""
+        <div style="width:100%;min-height:{min_height}px;margin:0.4rem 0;text-align:center;">
+          <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={html.escape(adsense_client)}" crossorigin="anonymous"></script>
+          <ins class="adsbygoogle"
+               style="display:block"
+               data-ad-client="{html.escape(adsense_client)}"
+               data-ad-slot="{html.escape(ad_slot_num)}"
+               data-ad-format="auto"
+               data-full-width-responsive="true"></ins>
+          <script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script>
+        </div>
+        """
+        if is_sidebar:
+            with st.sidebar:
+                components.html(ad_unit_html, height=min_height + 20, scrolling=False)
+        else:
+            components.html(ad_unit_html, height=min_height + 20, scrolling=False)
+        return
+
     margin = "0.5rem 0" if is_sidebar else "0.85rem 0"
     ad_html = "\n".join(line.strip() for line in f"""
-    <!-- GOOGLE ADSENSE SLOT: {slot_id} ({label}) - Paste your <ins class="adsbygoogle"> unit below -->
+    <!-- GOOGLE ADSENSE SLOT: {slot_id} ({label}) - Set ADSENSE_CLIENT_ID + ADSENSE_SLOT_* in Railway Variables -->
     <div id="adsense-slot-{slot_id}" style="width:100%;min-height:{min_height}px;margin:{margin};padding:10px 14px;border-radius:10px;border:1px dashed rgba(148,163,184,0.28);background:rgba(15,23,42,0.55);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;">
         <span style="font-size:0.68rem;letter-spacing:0.08em;text-transform:uppercase;color:#64748B;">Advertisement · {html.escape(label)}</span>
         <span style="font-size:0.78rem;color:#94A3B8;margin-top:3px;">Responsive AdSense Unit (<code>{html.escape(slot_id)}</code>)</span>
