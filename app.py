@@ -2331,6 +2331,7 @@ def render_live_candlestick_chart():
 def render_lower_market_dashboard():
     market_data = get_live_market_data(symbol)
     st.markdown("<hr>", unsafe_allow_html=True)
+    free_platform.render_ad_slot("above_global_banner", "Global Overview Banner", min_height=90)
     st.subheader("🌐 Global Crypto Benchmark Overview")
     overview_coins = ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
     overview_cols = st.columns(3)

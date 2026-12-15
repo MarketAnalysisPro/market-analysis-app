@@ -147,17 +147,19 @@ def render_ad_slot(slot_id: str, label: str = "Sponsored", min_height: int = 90,
     otherwise render a clean AdSense-ready placeholder container.
     """
     import os
-    adsense_client = (os.getenv("ADSENSE_CLIENT_ID") or "").strip()
+    adsense_client = (os.getenv("ADSENSE_CLIENT_ID") or "ca-pub-1904737570039747").strip()
     slot_env_map = {
         "navbar_top_banner": os.getenv("ADSENSE_SLOT_TOP", "").strip(),
         "above_chart_banner": os.getenv("ADSENSE_SLOT_CHART", "").strip(),
+        "above_global_banner": os.getenv("ADSENSE_SLOT_GLOBAL", "").strip(),
+        "below_chart_banner": os.getenv("ADSENSE_SLOT_BELOW_CHART", "").strip(),
         "sidebar_desktop_unit": os.getenv("ADSENSE_SLOT_SIDEBAR", "").strip(),
     }
     ad_slot_num = slot_env_map.get(slot_id) or (os.getenv("ADSENSE_SLOT_DEFAULT") or "").strip()
 
     if adsense_client and ad_slot_num:
         ad_unit_html = f"""
-        <div style="width:100%;min-height:{min_height}px;margin:0.4rem 0;text-align:center;">
+        <div style="width:100%;min-height:{min_height}px;margin:0.4rem 0;text-align:center;border-radius:10px;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.16);overflow:hidden;">
           <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={html.escape(adsense_client)}" crossorigin="anonymous"></script>
           <ins class="adsbygoogle"
                style="display:block"
